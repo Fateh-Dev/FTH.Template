@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TemplateApp.Domain\TemplateApp.Domain.csproj" />
+    <ProjectReference Include="..\TemplateApp.Domain.Shared\TemplateApp.Domain.Shared.csproj" />
+    <ProjectReference Include="..\TemplateApp.Application.Contracts\TemplateApp.Application.Contracts.csproj" />
+    <ProjectReference Include="..\TemplateApp.EntityFrameworkCore\TemplateApp.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\TemplateApp.HttpApi\TemplateApp.HttpApi.csproj" />
+    <ProjectReference Include="..\TemplateApp.Application\TemplateApp.Application.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+  </ItemGroup>
+
+</Project>

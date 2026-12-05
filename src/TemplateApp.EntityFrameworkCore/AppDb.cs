@@ -1,0 +1,46 @@
+using TemplateApp.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using TemplateApp.Domain.Repositories;
+
+namespace TemplateApp.EntityFrameworkCore;
+
+public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
+{
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<AppRole> Roles => Set<AppRole>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<ArchiveEntry> ArchiveEntries => Set<ArchiveEntry>();
+    public DbSet<ArchiveShare> ArchiveShares => Set<ArchiveShare>();
+    public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
+    public DbSet<LocalEmail> LocalEmails => Set<LocalEmail>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        model.Entity<AppUser>().HasIndex(user => user.Email).IsUnique();
+        model.Entity<AppRole>().HasIndex(role => role.Name).IsUnique();
+        model.Entity<RolePermission>().HasKey(permission => new { permission.RoleId, permission.Key });
+        model.Entity<AppRole>().HasMany(role => role.Permissions).WithOne().HasForeignKey(permission => permission.RoleId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<AppUser>().HasOne(user => user.Role).WithMany().HasForeignKey(user => user.RoleId);
+        model.Entity<LeaveRequest>().HasOne(request => request.Employee).WithMany().HasForeignKey(request => request.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<ArchiveShare>().HasKey(share => new { share.ArchiveEntryId, share.UserId });
+        model.Entity<ArchiveShare>().HasIndex(share => share.UserId);
+        model.Entity<ArchiveShare>().HasOne<ArchiveEntry>().WithMany().HasForeignKey(share => share.ArchiveEntryId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<ArchiveShare>().HasOne<AppUser>().WithMany().HasForeignKey(share => share.UserId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<DirectMessage>().HasIndex(message => new { message.SenderId, message.RecipientId, message.SentAt });
+        model.Entity<DirectMessage>().HasOne<AppUser>().WithMany().HasForeignKey(message => message.SenderId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<DirectMessage>().HasOne<AppUser>().WithMany().HasForeignKey(message => message.RecipientId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<LocalEmail>().HasOne<AppUser>().WithMany().HasForeignKey(email => email.SenderId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<LocalEmail>().HasOne<AppUser>().WithMany().HasForeignKey(email => email.RecipientId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class EfRepository<TEntity>(AppDb db) : IRepository<TEntity> where TEntity : class
+{
+    public IQueryable<TEntity> Query() => db.Set<TEntity>();
+    public ValueTask<TEntity?> FindAsync(object key, CancellationToken cancellationToken = default) => db.Set<TEntity>().FindAsync([key], cancellationToken);
+    public async Task AddAsync(TEntity entity, CancellationToken cancellationToken = default) => await db.Set<TEntity>().AddAsync(entity, cancellationToken);
+    public void Remove(TEntity entity) => db.Set<TEntity>().Remove(entity);
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => db.SaveChangesAsync(cancellationToken);
+}

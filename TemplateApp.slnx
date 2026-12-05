@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TemplateApp.Application.Contracts/TemplateApp.Application.Contracts.csproj" />
+    <Project Path="src/TemplateApp.Application/TemplateApp.Application.csproj" />
+    <Project Path="src/TemplateApp.DbMigrator/TemplateApp.DbMigrator.csproj" />
+    <Project Path="src/TemplateApp.Domain.Shared/TemplateApp.Domain.Shared.csproj" />
+    <Project Path="src/TemplateApp.Domain/TemplateApp.Domain.csproj" />
+    <Project Path="src/TemplateApp.EntityFrameworkCore/TemplateApp.EntityFrameworkCore.csproj" />
+    <Project Path="src/TemplateApp.HttpApi.Host/TemplateApp.HttpApi.Host.csproj" />
+    <Project Path="src/TemplateApp.HttpApi/TemplateApp.HttpApi.csproj" />
+  </Folder>
+</Solution>

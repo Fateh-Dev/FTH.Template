@@ -1,0 +1,55 @@
+    <mat-toolbar class="material-toolbar mat-toolbar-single-row" role="banner"
+      style="height:48px;min-height:48px;max-height:48px;--mat-toolbar-standard-height:48px;--mat-toolbar-mobile-height:48px"
+      aria-label="Template App toolbar">
+      <button mat-button class="material-brand" type="button"
+        aria-label="Template App — Accueil" matTooltip="Template App"
+        (click)="emit('home')">
+        <span class="material-brand-mark" aria-hidden="true">G</span>
+        <span class="material-wordmark">Template App</span>
+      </button>
+      <button mat-icon-button class="toolbar-icon-button" type="button"
+        [attr.aria-label]="menuLabel" [matTooltip]="menuLabel"
+        [attr.aria-expanded]="!sidebarCollapsed"
+        (click)="emit('menu')">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <span class="material-toolbar-divider" aria-hidden="true"></span>
+      <span class="material-page-context">{{ page === 'employees' ? (language === 'ar' ? 'الموظفون' : 'Employés') : page === 'settings' ? (language === 'ar' ? 'الإعدادات' : 'Paramètres') : page === 'roles' ? (language === 'ar' ? 'الأدوار والصلاحيات' : 'Rôles et permissions') : page === 'profile' ? (language === 'ar' ? 'الملف الشخصي' : 'Mon profil') : (language === 'ar' ? 'لوحة التحكم' : 'Tableau de bord') }}</span>
+      <span class="material-toolbar-spacer"></span>
+
+      <div class="material-toolbar-actions">
+      <button mat-icon-button class="toolbar-icon-button" type="button"
+        [matTooltip]="language === 'ar' ? 'البريد' : 'Courrier local'"
+        [attr.aria-label]="language === 'ar' ? 'البريد' : 'Courrier local'" (click)="emit('mail')">
+        <mat-icon>mail_outline</mat-icon>
+      </button>
+      <button mat-icon-button class="toolbar-icon-button toolbar-badge" type="button" matTooltip="Messages"
+        aria-label="Messages" (click)="emit('messages')">
+        <mat-icon>chat_bubble_outline</mat-icon>
+      </button>
+      <button mat-icon-button class="toolbar-icon-button" type="button" matTooltip="Notifications"
+        aria-label="Notifications" (click)="emit('notifications')">
+        <mat-icon>notifications_none</mat-icon>
+      </button>
+      <button mat-button class="material-language-button" type="button"
+        [matTooltip]="language === 'ar' ? 'Passer au français' : 'التبديل إلى العربية'"
+        [attr.aria-label]="language === 'ar' ? 'Passer au français' : 'التبديل إلى العربية'"
+        (click)="emit('language')">
+        <mat-icon class="material-language-icon" aria-hidden="true">language</mat-icon>
+      </button>
+      <button mat-button class="material-profile-button" type="button"
+        [matMenuTriggerFor]="profileMenu" aria-label="Menu du profil"
+        aria-haspopup="menu">
+        <span class="material-avatar">@if (profileImage) { <img [src]="profileImage" alt=""/> } @else { {{ userInitials }} }</span>
+        <span class="material-profile-copy"><strong>{{ userName }}</strong><small>{{ language === 'ar' ? 'مدير النظام' : 'Administrateur' }}</small></span>
+        <mat-icon class="material-profile-chevron">chevron_right</mat-icon>
+      </button>
+      <mat-menu #profileMenu="matMenu" class="profile-menu">
+        <button mat-menu-item type="button" (click)="emit('profile')"><mat-icon>manage_accounts</mat-icon><span>{{ language === 'ar' ? 'الملف الشخصي' : 'Profil' }}</span></button>
+        <button mat-menu-item type="button" (click)="emit('lock')"><mat-icon>lock</mat-icon><span>{{ language === 'ar' ? 'قفل الجلسة' : 'Verrouiller la session' }}</span></button>
+        <button mat-menu-item type="button" (click)="emit('logout')"><mat-icon>logout</mat-icon><span>{{ language === 'ar' ? 'تسجيل الخروج' : 'Déconnexion' }}</span></button>
+      </mat-menu>
+      </div>
+    </mat-toolbar>
+  

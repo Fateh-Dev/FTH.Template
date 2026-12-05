@@ -1,0 +1,204 @@
+src\styles.css
+  FAIL 2a :261 purple-to-blue gradient on .login-submit | fix: One anchor hue; drop the gradient
+  FAIL 34 :1 overflow-x: clip on body only | fix: overflow-x: clip on both html and body
+  FAIL 48 :45 colour literal #fff outside tokens (--mat-toolbar-container-text-color on .material-toolbar, .material-…) | fix: Lift the value into the token block
+  FAIL 48 :45 colour literal #fff outside tokens (color on .material-toolbar, .material-…)
+  FAIL 48 :45 colour literal rgba(6, 31, 78, .18) outside tokens (box-shadow on .material-toolbar, .material-…)
+  FAIL 48 :46 colour literal #fff outside tokens (color on .material-toolbar .mat-mdc-ic…)
+  FAIL 48 :51 colour literal #fff outside tokens (background on .material-brand-mark)
+  FAIL 48 :55 colour literal rgba(255,255,255,.2) outside tokens (background on .material-toolbar-divider)
+  FAIL 48 :58 colour literal rgba(255,255,255,.28) outside tokens (border-color on .material-language-button)
+  FAIL 48 :62 colour literal #D7E6FA outside tokens (background on .material-avatar)
+  FAIL 48 :69 colour literal #7F1D1D outside tokens (color on .toolbar-badge::after)
+  FAIL 48 :69 colour literal #FCA5A5 outside tokens (background on .toolbar-badge::after)
+  FAIL 48 :73 colour literal #fff outside tokens (color on .toolbar)
+  FAIL 48 :73 colour literal rgba(6, 31, 78, .18) outside tokens (box-shadow on .toolbar)
+  FAIL 48 :74 colour literal #fff outside tokens (color on .toolbar-logo)
+  FAIL 48 :75 colour literal #fff outside tokens (background on .brand-mark)
+  FAIL 48 :75 colour literal rgba(255,255,255,.2) outside tokens (box-shadow on .brand-mark)
+  FAIL 48 :79 colour literal rgba(255,255,255,.86) outside tokens (color on .toolbar-button)
+  FAIL 48 :80 colour literal rgba(255,255,255,.12) outside tokens (background on .toolbar-button:hover)
+  FAIL 48 :80 colour literal #fff outside tokens (color on .toolbar-button:hover)
+  FAIL 48 :81 colour literal rgba(255,255,255,.18) outside tokens (background on .toolbar-divider)
+  FAIL 48 :84 colour literal rgba(255,255,255,.11) outside tokens (background on .toolbar-context-pill)
+  FAIL 48 :84 colour literal rgba(255,255,255,.78) outside tokens (color on .toolbar-context-pill)
+  FAIL 48 :87 colour literal #FCA5A5 outside tokens (background on .badge-dot::after)
+  FAIL 48 :87 colour literal #7F1D1D outside tokens (color on .badge-dot::after)
+  FAIL 48 :88 colour literal rgba(255,255,255,.22) outside tokens (border on .lang-switch)
+  FAIL 48 :88 colour literal #fff outside tokens (color on .lang-switch)
+  FAIL 48 :88 colour literal rgba(255,255,255,.08) outside tokens (background on .lang-switch)
+  FAIL 48 :89 colour literal rgba(255,255,255,.12) outside tokens (border on .user-menu)
+  FAIL 48 :89 colour literal #fff outside tokens (color on .user-menu)
+  FAIL 48 :89 colour literal rgba(255,255,255,.06) outside tokens (background on .user-menu)
+  FAIL 48 :90 colour literal #D7E6FA outside tokens (background on .avatar)
+  FAIL 48 :102 colour literal #EAF1FC outside tokens (background on .sidebar-heading)
+  FAIL 48 :108 colour literal #F3F6FB outside tokens (background on .nav-item:hover)
+  FAIL 48 :109 colour literal #EAF1FC outside tokens (background on .nav-item.active)
+  FAIL 48 :119 colour literal #F3F6FB outside tokens (background on .nav-subitem:hover, .nav-subi…)
+  FAIL 48 :122 colour literal #F8FAFC outside tokens (background on .sidebar-footer-card)
+  FAIL 48 :137 colour literal #fff outside tokens (color on .btn-primary)
+  FAIL 48 :137 colour literal rgba(13, 71, 161, .17) outside tokens (box-shadow on .btn-primary)
+  FAIL 48 :138 colour literal #0A3B87 outside tokens (background on .btn-primary:hover)
+  FAIL 48 :139 colour literal #fff outside tokens (background on .btn-secondary)
+  FAIL 48 :140 colour literal #F8FBFF outside tokens (background on .btn-secondary:hover)
+  FAIL 48 :142 colour literal #EEF3FA outside tokens (background on .btn-ghost:hover)
+  FAIL 48 :143 colour literal #FEF2F2 outside tokens (background on .btn-danger)
+  FAIL 48 :143 colour literal #FECACA outside tokens (border-color on .btn-danger)
+  FAIL 48 :148 colour literal #EEF4FD outside tokens (background on .stat-card::after)
+  FAIL 48 :151 colour literal #EAF1FC outside tokens (background on .stat-icon)
+  FAIL 48 :152 colour literal #E7F7F4 outside tokens (background on .stat-card:nth-child(2) .stat…)
+  FAIL 48 :153 colour literal #FFF4E6 outside tokens (background on .stat-card:nth-child(3) .stat…)
+  FAIL 48 :154 colour literal #7C3AED outside tokens (color on .stat-card:nth-child(4) .stat…)
+  FAIL 48 :154 colour literal #F2EAFF outside tokens (background on .stat-card:nth-child(4) .stat…)
+  FAIL 48 :155 colour literal #ECFDF3 outside tokens (background on .stat-trend)
+  FAIL 48 :166 colour literal #F1F5F9 outside tokens (border-bottom on .activity-item)
+  FAIL 48 :169 colour literal #EEF4FD outside tokens (background on .activity-icon)
+  FAIL 48 :173 colour literal #fff outside tokens (color on .context-box)
+  FAIL 48 :174 colour literal rgba(255,255,255,.09) outside tokens (border on .context-box::before)
+  FAIL 48 :175 colour literal rgba(255,255,255,.07) outside tokens (border on .context-box::after)
+  FAIL 48 :176 colour literal rgba(255,255,255,.58) outside tokens (color on .context-label)
+  FAIL 48 :178 colour literal rgba(255,255,255,.68) outside tokens (color on .context-box p)
+  FAIL 48 :179 colour literal rgba(255,255,255,.14) outside tokens (border-top on .context-details)
+  FAIL 48 :180 colour literal rgba(255,255,255,.8) outside tokens (color on .context-detail)
+  FAIL 48 :183 colour literal #F8FAFC outside tokens (background on .quick-link)
+  FAIL 48 :184 colour literal #B7CBE6 outside tokens (border-color on .quick-link:hover)
+  FAIL 48 :184 colour literal #F5F9FF outside tokens (background on .quick-link:hover)
+  FAIL 48 :196 colour literal #fff outside tokens (background on .search-input input)
+  FAIL 48 :199 colour literal #fff outside tokens (background on .filter-select)
+  FAIL 48 :202 colour literal #FAFBFD outside tokens (background on th)
+  FAIL 48 :203 colour literal #F0F3F7 outside tokens (border-bottom on td)
+  FAIL 48 :205 colour literal #E7F0FF outside tokens (background on tbody tr:hover)
+  FAIL 48 :207 colour literal #DCEAFE outside tokens (background on .employee-avatar)
+  FAIL 48 :212 colour literal #DCFCE7 outside tokens (background on .status-active)
+  FAIL 48 :213 colour literal #FEF3C7 outside tokens (background on .status-leave)
+  FAIL 48 :214 colour literal #E2E8F0 outside tokens (background on .status-inactive)
+  FAIL 48 :217 colour literal #fff outside tokens (background on .icon-button:hover)
+  FAIL 48 :220 colour literal #fff outside tokens (background on .page-number)
+  FAIL 48 :221 colour literal #fff outside tokens (color on .page-number.active)
+  FAIL 48 :224 colour literal #F8FAFC outside tokens (background on .login-screen)
+  FAIL 48 :225 colour literal #fff outside tokens (color on .login-brand)
+  FAIL 48 :226 colour literal rgba(255,255,255,.11) outside tokens (background on .login-brand::before)
+  FAIL 48 :227 colour literal rgba(255,255,255,.08) outside tokens (border on .login-brand::after)
+  FAIL 48 :227 colour literal rgba(255,255,255,.025) outside tokens (box-shadow on .login-brand::after)
+  FAIL 48 :227 colour literal rgba(255,255,255,.02) outside tokens (box-shadow on .login-brand::after)
+  FAIL 48 :233 colour literal #fff outside tokens (color on .login-brand h1)
+  FAIL 48 :234 colour literal rgba(255,255,255,.72) outside tokens (color on .login-brand p)
+  FAIL 48 :236 colour literal rgba(255,255,255,.86) outside tokens (color on .capability)
+  FAIL 48 :237 colour literal rgba(255,255,255,.12) outside tokens (background on .capability .icon-wrap)
+  FAIL 48 :238 colour literal rgba(255,255,255,.45) outside tokens (color on .login-footer-brand)
+  FAIL 48 :239 colour literal #fff outside tokens (background on .login-form-side)
+  FAIL 48 :241 colour literal #fff outside tokens (color on .login-card .brand-mark)
+  FAIL 48 :246 colour literal #374151 outside tokens (color on .form-group label)
+  FAIL 48 :251 colour literal rgba(52,114,172,.13) outside tokens (box-shadow on .form-control:focus)
+  FAIL 48 :254 colour literal #FEF2F2 outside tokens (background on .form-error)
+  FAIL 48 :254 colour literal #FECACA outside tokens (border on .form-error)
+  FAIL 48 :261 colour literal #fff outside tokens (color on .login-submit)
+  FAIL 48 :261 colour literal rgba(6,31,78,.18) outside tokens (box-shadow on .login-submit)
+  FAIL 48 :262 colour literal rgba(6,31,78,.23) outside tokens (box-shadow on .login-submit:hover)
+  FAIL 48 :263 colour literal #fff outside tokens (color on .login-submit:disabled)
+  FAIL 48 :267 colour literal #0F2F65 outside tokens (background on .toast)
+  FAIL 48 :267 colour literal #fff outside tokens (color on .toast)
+  FAIL 48 :269 colour literal #86EFAC outside tokens (color on .toast .icon)
+  FAIL 48 :307 colour literal rgba(6,31,78,.14) outside tokens (box-shadow on .sidebar)
+  FAIL 48 :308 colour literal rgba(6,31,78,.14) outside tokens (box-shadow on [dir="rtl"] .sidebar)
+  FAIL 48 :314 colour literal rgba(6,31,78,.32) outside tokens (background on .mobile-overlay)
+  FAIL 62 :270 `r`n@keyframes slide-in from is hidden at rest (opacity: 0) and depends on a script to appear | fix: Visible by default: scope the hidden state under a .js class the script adds, or animate from visible with @starting-style
+  FAIL 67 :78 .wordmark small: uppercase at 10px in a label role | fix: Labels, captions, table heads, nav links and meta are the body face (or the theme's label face), a step smaller, sentence case, untracked
+  FAIL 67 :132 .page-kicker: uppercase tracked 0.12em at 10px in a label role
+  FAIL 67 :176 .context-label: uppercase tracked 0.12em at 10px in a label role
+  REFLEX 26b :1 no :active styling anywhere | fix: All eight states; guard: not a form control, no aria-disabled anywhere
+  WARN 40 :143 4.41:1 < 4.5:1 on .btn-danger | fix: Raise the contrast to threshold
+  WARN 40 :152 3.39:1 < 4.5:1 on .stat-card:nth-child(2) .stat-icon
+  WARN 40 :153 2.93:1 < 4.5:1 on .stat-card:nth-child(3) .stat-icon
+  WARN 40 :213 2.86:1 < 4.5:1 on .status-leave
+  WARN 40 :214 3.86:1 < 4.5:1 on .status-inactive
+  WARN 40 :254 4.41:1 < 4.5:1 on .form-error
+  WARN 74 :14 default Tailwind palette #F8FAFC on --page | fix: Mix the colour for this page in OKLCH; a stock swatch is the AI look
+  WARN 74 :17 default Tailwind palette #1E293B on --text
+  WARN 74 :18 default Tailwind palette #64748B on --text-secondary
+  WARN F3 :133 no text-wrap: balance on any display head (6 head rule(s), e.g. h1) | fix: Add text-wrap: balance to h1/h2-level heads
+  NOTE 24b :54 margin-top: 3px (off the 4px scale) on .material-wordmark small | fix: Use the 4px spacing scale
+  NOTE 24b :55 margin: 0 7px (off the 4px scale) on .material-toolbar-divider
+  NOTE 24b :58 padding: 0 10px (off the 4px scale) on .material-language-button
+  NOTE 24b :59 margin-right: 5px (off the 4px scale) on .material-language-button .mat-icon
+  NOTE 24b :60 padding: 4px 7px 4px 4px (off the 4px scale) on .material-profile-button
+  NOTE 24b :63 margin: 0 5px 0 8px (off the 4px scale) on .material-profile-copy
+  NOTE 24b :66 margin-top: 3px (off the 4px scale) on .material-profile-copy small
+  NOTE 24b :73 gap: 10px (off the 4px scale) on .toolbar
+  NOTE 24b :74 gap: 10px (off the 4px scale) on .toolbar-logo
+  NOTE 24b :82 gap: 10px (off the 4px scale) on .toolbar-context
+  NOTE 24b :84 padding: 5px 9px (off the 4px scale) on .toolbar-context-pill
+  NOTE 24b :85 gap: 3px (off the 4px scale) on .toolbar-actions
+  NOTE 24b :88 padding: 0 11px (off the 4px scale) on .lang-switch
+  NOTE 24b :88 gap: 6px (off the 4px scale) on .lang-switch
+  NOTE 24b :89 gap: 9px (off the 4px scale) on .user-menu
+  NOTE 24b :89 padding: 4px 9px 4px 5px (off the 4px scale) on .user-menu
+  NOTE 24b :89 margin-left: 3px (off the 4px scale) on .user-menu
+  NOTE 24b :93 margin-top: 3px (off the 4px scale) on .user-info span
+  NOTE 24b :102 padding: 0 22px (off the 4px scale) on .sidebar-heading
+  NOTE 24b :104 padding: 18px 12px 4px (off the 4px scale) on .sidebar-section
+  NOTE 24b :107 margin-bottom: 3px (off the 4px scale) on .nav-item
+  NOTE 24b :116 padding: 0 0 4px 34px (off the 4px scale) on .nav-subitems
+  NOTE 24b :117 padding: 0 34px 4px 0 (off the 4px scale) on [dir="rtl"] .nav-subitems
+  NOTE 24b :118 padding: 0 10px (off the 4px scale) on .nav-subitem
+  NOTE 24b :121 padding-top: 15px (off the 4px scale) on .sidebar-footer
+  NOTE 24b :123 margin-bottom: 5px (off the 4px scale) on .sidebar-footer-card strong
+  NOTE 24b :128 padding: 25px 32px 42px (off the 4px scale) on .page-wrap
+  NOTE 24b :129 margin-bottom: 14px (off the 4px scale) on .breadcrumbs
+  NOTE 24b :131 margin-bottom: 25px (off the 4px scale) on .page-head
+  NOTE 24b :132 margin-bottom: 7px (off the 4px scale) on .page-kicker
+  NOTE 24b :134 margin: 7px 0 0 (off the 4px scale) on .page-subtitle
+  NOTE 24b :135 gap: 9px (off the 4px scale) on .head-actions
+  NOTE 24b :136 padding: 0 14px (off the 4px scale) on .btn
+  NOTE 24b :146 margin-bottom: 18px (off the 4px scale) on .stats-grid
+  NOTE 24b :147 padding: 18px (off the 4px scale) on .stat-card
+  NOTE 24b :150 gap: 10px (off the 4px scale) on .stat-top
+  NOTE 24b :155 padding: 5px 7px (off the 4px scale) on .stat-trend
+  NOTE 24b :156 margin-top: 15px (off the 4px scale) on .stat-label
+  NOTE 24b :159 gap: 18px (off the 4px scale) on .two-col
+  NOTE 24b :161 padding: 17px 20px (off the 4px scale) on .panel-header
+  NOTE 24b :161 gap: 14px (off the 4px scale) on .panel-header
+  NOTE 24b :164 padding: 18px 20px (off the 4px scale) on .panel-body
+  NOTE 24b :166 padding: 11px 0 (off the 4px scale) on .activity-item
+  NOTE 24b :177 margin: 12px 0 9px (off the 4px scale) on .context-box h2
+  NOTE 24b :178 margin: 0 0 22px (off the 4px scale) on .context-box p
+  NOTE 24b :179 gap: 11px (off the 4px scale) on .context-details
+  NOTE 24b :179 padding-top: 17px (off the 4px scale) on .context-details
+  NOTE 24b :180 gap: 9px (off the 4px scale) on .context-detail
+  NOTE 24b :182 gap: 10px (off the 4px scale) on .quick-links
+  NOTE 24b :182 margin-top: 18px (off the 4px scale) on .quick-links
+  NOTE 24b :183 gap: 10px (off the 4px scale) on .quick-link
+  NOTE 24b :191 padding: 14px 18px (off the 4px scale) on .table-toolbar
+  NOTE 24b :196 padding: 0 12px 0 34px (off the 4px scale) on .search-input input
+  NOTE 24b :197 padding: 0 34px 0 12px (off the 4px scale) on [dir="rtl"] .search-input input
+  NOTE 24b :199 padding: 0 30px 0 11px (off the 4px scale) on .filter-select
+  NOTE 24b :202 padding: 11px 18px (off the 4px scale) on th
+  NOTE 24b :203 padding: 11px 18px (off the 4px scale) on td
+  NOTE 24b :206 gap: 10px (off the 4px scale) on .employee
+  NOTE 24b :209 margin-top: 3px (off the 4px scale) on .employee-role
+  NOTE 24b :210 gap: 6px (off the 4px scale) on .status
+  NOTE 24b :210 padding: 5px 9px (off the 4px scale) on .status
+  NOTE 24b :215 gap: 3px (off the 4px scale) on .row-actions
+  NOTE 24b :218 padding: 13px 18px (off the 4px scale) on .pagination
+  NOTE 24b :229 gap: 13px (off the 4px scale) on .login-logo-line
+  NOTE 24b :229 margin-bottom: 38px (off the 4px scale) on .login-logo-line
+  NOTE 24b :235 gap: 10px (off the 4px scale) on .capability-list
+  NOTE 24b :236 gap: 10px (off the 4px scale) on .capability
+  NOTE 24b :241 margin-bottom: 25px (off the 4px scale) on .login-card .brand-mark
+  NOTE 24b :244 margin: 9px 0 28px (off the 4px scale) on .login-card > p
+  NOTE 24b :250 padding: 0 43px (off the 4px scale) on .form-control
+  NOTE 24b :254 padding: 11px 12px (off the 4px scale) on .form-error
+  NOTE 24b :254 margin-bottom: 18px (off the 4px scale) on .form-error
+  NOTE 24b :256 gap: 10px (off the 4px scale) on .remember-row
+  NOTE 24b :256 margin: 4px 0 25px (off the 4px scale) on .remember-row
+  NOTE 24b :257 gap: 7px (off the 4px scale) on .checkbox-label
+  NOTE 24b :264 padding-top: 17px (off the 4px scale) on .login-bottom
+  NOTE 24b :265 margin-bottom: 18px (off the 4px scale) on .back-to-app
+  NOTE 24b :267 padding: 12px 15px (off the 4px scale) on .toast
+  NOTE 24b :267 gap: 10px (off the 4px scale) on .toast
+  NOTE 24b :294 gap: 6px (off the 4px scale) on .toolbar
+  NOTE 24b :298 padding: 3px (off the 4px scale) on .user-menu
+  NOTE 24b :299 padding: 0 6px (off the 4px scale) on .material-toolbar
+  NOTE 24b :310 padding: 0 22px (off the 4px scale) on .sidebar .sidebar-heading
+  NOTE 24b :340 gap: 10px (off the 4px scale) on .pagination
+sloplint: 107 FAIL, 1 REFLEX, 10 WARN, 84 NOTE across 2 file(s).

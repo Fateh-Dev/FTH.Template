@@ -1,0 +1,6 @@
+<div class="min-h-screen" role="application">
+  @if (authReady() && !login() && !locked() && page() !== 'archive') {
+    <grh-toolbar [page]="page()" [language]="language()" [sidebarCollapsed]="sidebarCollapsed()" [userName]="profileName()" [profileImage]="profileImage()"></grh-toolbar>
+  }
+  <div id="app"></div>
+</div>
