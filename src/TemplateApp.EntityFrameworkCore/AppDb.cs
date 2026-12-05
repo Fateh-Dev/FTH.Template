@@ -24,6 +24,7 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         model.Entity<AppRole>().HasMany(role => role.Permissions).WithOne().HasForeignKey(permission => permission.RoleId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<AppUser>().HasOne(user => user.Role).WithMany().HasForeignKey(user => user.RoleId);
         model.Entity<LeaveRequest>().HasOne(request => request.Employee).WithMany().HasForeignKey(request => request.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<ArchiveEntry>().HasIndex(entry => entry.OwnerId);
         model.Entity<ArchiveShare>().HasKey(share => new { share.ArchiveEntryId, share.UserId });
         model.Entity<ArchiveShare>().HasIndex(share => share.UserId);
         model.Entity<ArchiveShare>().HasOne<ArchiveEntry>().WithMany().HasForeignKey(share => share.ArchiveEntryId).OnDelete(DeleteBehavior.Cascade);
