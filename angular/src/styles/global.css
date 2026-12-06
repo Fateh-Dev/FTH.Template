@@ -1,5 +1,5 @@
-/* Hallmark · checked: 2026-12-04 · genre: modern-minimal (inferred) · redesign: polish · built: the project · v2.0.0 */
-/* Hallmark · critique: rental workflows keep the existing blue accent, light surfaces, Material controls and compact table rhythm. */
+/* Hallmark · screen: fleet dashboard · genre: modern-minimal · redesign: full · scope: app · brand: user-configurable project tokens · v2.0.0 */
+/* Hallmark · critique: lead with fleet availability, then put live returns, balances and recent rentals in a compact operational ledger. */
 /* Hallmark · waive 7b · surface:absolute · preserve the requested light paper and primary toolbar */
 /* Hallmark · dismissed F7 · toolbar context badges and the color preview label are established app chrome */
 /* Hallmark · dismissed F7 · shared light panels keep fleet data visually consistent with the existing workspace */
@@ -1007,6 +1007,33 @@ body.archive-open .toast .icon { color: var(--archive-toast-accent); }
 .rental-shortcut > span { flex: 1; }
 .rental-shortcut .mat-icon { color: var(--secondary); font-size: 20px; }
 .rental-dashboard-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 14px; color: var(--text-secondary); font-size: 12px; }
+.rental-dashboard-heading { margin-bottom: 18px; }
+.rental-metrics-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 20px 0 16px; padding: 17px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.rental-metric { display: grid; min-width: 0; align-content: start; gap: 5px; padding: 0 18px; border-inline-start: 1px solid var(--border); }
+.rental-metric:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.rental-metric > span { color: var(--text-secondary); font-size: 12px; }
+.rental-metric > strong { color: var(--primary-dark); font-size: 26px; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: break-word; min-width: 0; }
+.rental-metric > small { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
+.rental-availability { margin: 0 0 16px; padding: 18px; background: var(--surface); }
+.rental-availability-copy { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.rental-availability-bar { display: flex; height: 10px; margin-top: 16px; overflow: hidden; border-radius: 999px; background: var(--surface-muted); }
+.rental-availability-bar span { min-width: 0; transition: width .25s ease; }
+.rental-availability-bar .available, .rental-availability-legend i.available { background: var(--secondary); }
+.rental-availability-bar .rented, .rental-availability-legend i.rented { background: var(--primary); }
+.rental-availability-bar .maintenance, .rental-availability-legend i.maintenance { background: var(--warning); }
+.rental-availability-bar .inactive, .rental-availability-legend i.inactive { background: var(--text-muted); }
+.rental-availability-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 11px; color: var(--text-secondary); font-size: 12px; }
+.rental-availability-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.rental-availability-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.rental-availability-legend .rental-pending { margin-inline-start: auto; color: var(--primary); font-weight: 600; }
+.rental-dashboard-insights { margin-bottom: 16px; }
+.rental-recent-panel { overflow: hidden; }
+.rental-recent-panel .table-wrap { overflow-x: auto; }
+.rental-recent-panel table { min-width: 780px; }
+.rental-recent-panel td, .rental-recent-panel th { vertical-align: middle; }
+.rental-recent-panel td:first-child strong { color: var(--primary-dark); }
+.rental-status.active { background: color-mix(in srgb, var(--secondary) 11%, var(--surface)); color: var(--secondary); }
+.rental-status.draft { background: color-mix(in srgb, var(--warning) 11%, var(--surface)); color: var(--warning); }
 .text-action { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 0; background: transparent; color: var(--primary); font: inherit; cursor: pointer; }
 .text-action .icon { width: 14px; height: 14px; }
 .rental-table-panel { overflow: hidden; }
@@ -1037,6 +1064,6 @@ body.archive-open .toast .icon { color: var(--archive-toast-accent); }
 .btn-compact { min-height: 32px; padding: 0 10px; font-size: 12px; }
 .rental-page .page-head { margin-bottom: 16px; }
 .rental-page .table-toolbar { padding-block: 10px; }
-@media (max-width: 900px) { .rental-stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .rental-dashboard-grid { grid-template-columns: minmax(0,1fr); } }
-@media (max-width: 560px) { .rental-stats { gap: 8px; } .rental-stat { min-height: 100px; padding: 12px; } .rental-stat > strong { font-size: 21px; } .rental-form-grid { grid-template-columns: minmax(0,1fr); } .rental-field-wide { grid-column: auto; } .rental-dashboard-foot { align-items: flex-start; flex-direction: column; gap: 8px; } .rental-state { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 900px) { .rental-stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .rental-metrics-strip { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 16px; } .rental-metric:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; } .rental-dashboard-grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 560px) { .rental-stats { gap: 8px; } .rental-stat { min-height: 100px; padding: 12px; } .rental-stat > strong { font-size: 21px; } .rental-form-grid { grid-template-columns: minmax(0,1fr); } .rental-field-wide { grid-column: auto; } .rental-dashboard-foot { align-items: flex-start; flex-direction: column; gap: 8px; } .rental-state { align-items: flex-start; flex-direction: column; } .rental-availability { padding: 14px; } .rental-availability-copy { align-items: flex-start; flex-direction: column; gap: 8px; } .rental-availability-legend { gap: 9px 14px; } .rental-availability-legend .rental-pending { margin-inline-start: 0; width: 100%; } .rental-metrics-strip { grid-template-columns: minmax(0,1fr); padding: 0; } .rental-metric, .rental-metric:first-child, .rental-metric:nth-child(3) { min-height: 0; padding: 12px 0; border-inline-start: 0; border-bottom: 1px solid var(--border); } .rental-metric:last-child { border-bottom: 0; } .rental-metric > strong { font-size: 24px; } }
 

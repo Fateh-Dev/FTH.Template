@@ -608,11 +608,63 @@ public sealed class RentalManagementService(
         var month = DateOnly.FromDateTime(DateTime.UtcNow)
             .AddDays(1 - DateTime.UtcNow.Day);
 
+        var nextMonth = month.AddMonths(1);
         var revenue = allContracts
             .Where(contract =>
                 contract.Status != "cancelled" &&
-                contract.StartDate >= month)
+                contract.StartDate >= month &&
+                contract.StartDate < nextMonth)
             .Sum(contract => contract.AmountPaid);
+
+        var operationalVehicles = allVehicles.Count(vehicle =>
+            vehicle.Status is "available" or "rented");
+        var utilization = operationalVehicles == 0
+            ? 0
+            : Math.Round(allVehicles.Count(vehicle => vehicle.Status == "rented") * 100m / operationalVehicles, 1);
+        decimal Balance(RentalContract contract) => Math.Max(0,
+            contract.DailyRate * Math.Max(1, contract.EndDate.DayNumber - contract.StartDate.DayNumber + 1) +
+            contract.Charges - contract.AmountPaid);
+        var activeContracts = allContracts.Where(contract => contract.Status == "active").ToList();
+        var clientsById = allClients.ToDictionary(client => client.Id, client => client.Name);
+        var vehiclesById = allVehicles.ToDictionary(vehicle => vehicle.Id,
+            vehicle => (Name: vehicle.Make + " " + vehicle.Model, vehicle.Registration));
+        var recentContracts = allContracts
+            .Where(contract => contract.Status != "cancelled")
+            .OrderByDescending(contract => contract.CreatedAt)
+            .Take(5)
+            .Select(contract =>
+            {
+                var vehicle = vehiclesById.GetValueOrDefault(contract.VehicleId, (Name: "", Registration: ""));
+                return new RentalRecentContractDto(
+                    contract.Id,
+                    contract.Number,
+                    clientsById.GetValueOrDefault(contract.ClientId, "Client inconnu"),
+                    vehicle.Name,
+                    vehicle.Registration,
+                    contract.StartDate.ToString("yyyy-MM-dd"),
+                    contract.EndDate.ToString("yyyy-MM-dd"),
+                    contract.AmountPaid,
+                    contract.Status,
+                    contract.CreatedAt);
+            })
+            .ToArray();
+        var upcomingReturns = activeContracts
+            .Where(contract => contract.EndDate <= now.AddDays(7))
+            .OrderBy(contract => contract.EndDate)
+            .Take(7)
+            .Select(contract =>
+            {
+                var vehicle = vehiclesById.GetValueOrDefault(contract.VehicleId, (Name: "", Registration: ""));
+                return new RentalUpcomingReturnDto(
+                    contract.Id,
+                    contract.Number,
+                    clientsById.GetValueOrDefault(contract.ClientId, "Client inconnu"),
+                    vehicle.Name,
+                    vehicle.Registration,
+                    contract.EndDate.ToString("yyyy-MM-dd"),
+                    contract.EndDate < now);
+            })
+            .ToArray();
 
         var alertCount = BuildAlerts(
             allClients,
@@ -629,7 +681,14 @@ public sealed class RentalManagementService(
                 allContracts.Count(contract => contract.Status == "active"),
                 allContracts.Count(contract => contract.Status == "draft"),
                 revenue,
-                alertCount)));
+                alertCount,
+                allVehicles.Count(vehicle => vehicle.Status == "maintenance"),
+                activeContracts.Count(contract => contract.EndDate == now),
+                activeContracts.Count(contract => contract.EndDate < now),
+                allContracts.Where(contract => contract.Status != "cancelled").Sum(Balance),
+                utilization,
+                recentContracts,
+                upcomingReturns)));
     }
 
     public Task<ApiResult> AlertsAsync(
