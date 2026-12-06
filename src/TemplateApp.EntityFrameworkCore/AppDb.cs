@@ -15,6 +15,10 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<ArchiveShare> ArchiveShares => Set<ArchiveShare>();
     public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
     public DbSet<LocalEmail> LocalEmails => Set<LocalEmail>();
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+    public DbSet<RentalClient> RentalClients => Set<RentalClient>();
+    public DbSet<RentalContract> RentalContracts => Set<RentalContract>();
+    public DbSet<FleetRecord> FleetRecords => Set<FleetRecord>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -34,6 +38,15 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         model.Entity<DirectMessage>().HasOne<AppUser>().WithMany().HasForeignKey(message => message.RecipientId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<LocalEmail>().HasOne<AppUser>().WithMany().HasForeignKey(email => email.SenderId).OnDelete(DeleteBehavior.Cascade);
         model.Entity<LocalEmail>().HasOne<AppUser>().WithMany().HasForeignKey(email => email.RecipientId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<Vehicle>().HasIndex(vehicle => vehicle.Registration).IsUnique();
+        model.Entity<RentalClient>().HasIndex(client => client.Email);
+        model.Entity<RentalClient>().HasIndex(client => client.DriverLicenseExpiresOn);
+        model.Entity<RentalContract>().HasIndex(contract => contract.Number).IsUnique();
+        model.Entity<RentalContract>().HasIndex(contract => new { contract.VehicleId, contract.Status, contract.StartDate, contract.EndDate });
+        model.Entity<RentalContract>().HasOne<Vehicle>().WithMany().HasForeignKey(contract => contract.VehicleId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<RentalContract>().HasOne<RentalClient>().WithMany().HasForeignKey(contract => contract.ClientId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<FleetRecord>().HasIndex(record => new { record.VehicleId, record.Kind, record.DueOn });
+        model.Entity<FleetRecord>().HasOne<Vehicle>().WithMany().HasForeignKey(record => record.VehicleId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

@@ -1,6 +1,6 @@
-# Template App — User Manual
+# Parc Auto — User Manual
 
-This manual describes the current generic workspace screens. The interface supports French and Arabic; names below use the French labels currently shown in the toolbar and navigation.
+This manual describes Parc Auto. The interface supports French and Arabic; names below use the French labels currently shown in the toolbar and navigation.
 
 ## Sign in
 
@@ -11,6 +11,43 @@ This manual describes the current generic workspace screens. The interface suppo
 The initial administrator email is `admin@template-app.local`. The person who prepared the database should provide the initial password. In Development only, the migrator uses `ChangeMe123!` if no seed password was configured. Change it before the app is shared.
 
 After a successful sign-in, the app keeps a JWT access token in the current browser tab for authenticated API and live SignalR requests. Closing that tab clears the stored token. Locking the session clears its token; enter your password to authenticate again and resume. If the token expires, sign in again.
+
+## Work with the fleet
+
+### Dashboard
+
+The fleet dashboard summarizes the number of vehicles, vehicles available or rented, active and draft contracts, payments recorded this month, and upcoming due dates. Use **Nouvelle location** to begin a contract or the quick links to open a fleet area. Alerts are calculated from license-expiry dates and fleet-operation due dates.
+
+The database migrator adds demo data on first run: nine available vehicles and four clients, including license dates for demonstrating alerts. Their `.test` email addresses are examples. No contracts or fleet history are seeded. Re-running the migrator does not duplicate those examples or remove records you have added.
+
+### Vehicles
+
+1. Open **Véhicules** and select **Ajouter un véhicule**.
+2. Enter a unique registration, make/model, year, category, powertrain details, seat count, daily price, purchase price, mileage, and availability.
+3. Use the search box and status filter to locate a vehicle. Use **Exporter CSV** to save the current vehicle list.
+4. Mark a vehicle **En entretien** or **Inactif** to keep it out of new rental selections. Vehicles linked to an active or draft contract cannot be deleted.
+
+### Clients
+
+1. Open **Clients** and select **Ajouter un client**.
+2. Enter the client's name and phone, then add contact, identity, and driver-license details where available.
+3. Check the license expiry before creating a rental. The alert list flags permits expiring within 30 days. Clients with contract history cannot be deleted.
+
+### Rental contracts
+
+1. Open **Contrats de location** and choose **Nouveau contrat**.
+2. Select a client and an available vehicle; enter the rental period, departure mileage, daily price, deposit, charges, payment amount, and payment method.
+3. Save as **Brouillon** while preparing the agreement or confirm the rental to mark it **En location**. The app rejects overlapping draft or active periods for the same vehicle.
+4. On return, choose **Enregistrer le retour**, enter the odometer and any extra charge. The contract is completed and the vehicle becomes available again.
+5. The displayed balance uses daily rate × rental days + charges − payments. The current implementation records deposits but does not yet model a separate deposit refund transaction.
+
+### Fleet records
+
+Open **Suivi de flotte** to record mileage, maintenance, consumables, insurance, or a technical inspection. Add an occurrence date and, when applicable, the next due date, amount, service provider, policy/reference, status, and notes. These dates feed the dashboard alerts. This first pass stores references and notes; it does not yet attach invoices or policy documents directly to an operation.
+
+### Reports and permissions
+
+Open **Rapports et alertes** to review upcoming and overdue items and export the list. Administrators can use **Rôles et accès** to grant separate view/create/edit/delete permissions for vehicles, clients, and contracts; contract return permission; and fleet view/manage permission. Existing role changes take effect on a user's next sign-in.
 
 On refresh, the app verifies a saved token before showing the dashboard or sign-in screen. Signing out clears the browser token and returns to sign-in immediately.
 

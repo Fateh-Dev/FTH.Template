@@ -1,8 +1,8 @@
-# Template App — Project Description
+# Parc Auto — Project Description
 
 ## Purpose
 
-Template App is a generic workspace starter for account administration, role-based access, file archiving, theme configuration, and live team updates. It is intended to become the base for later industry-specific branches. The visible starter experience is not tied to a particular business area.
+Parc Auto is a fleet and car-rental management application built from the existing Template App codebase. It manages vehicles, clients, rental contracts, fleet operations, and due-date alerts, with role-based access, private file archiving, user messaging, and live updates. The existing light appearance, configurable primary and secondary colors, toolbar, and sidebar remain the app's design system.
 
 ## Technology
 
@@ -48,6 +48,15 @@ Override the configured value in a deployment with `ConnectionStrings__Database`
 SQLite-specific legacy schema adoption is kept for existing SQLite installations; PostgreSQL uses the PostgreSQL branch of the initial migration.
 
 ## Main functionality
+
+- **Fleet dashboard:** current vehicle availability, vehicles on rent, active and pending contracts, month-to-date recorded payments, and derived due-date alerts.
+- **Vehicles:** create, edit, filter, export, and retire fleet entries. Registration numbers are unique. Each record tracks category, fuel, transmission, seats, daily price, purchase price, current mileage, condition/status, and notes.
+- **Clients:** maintain contact details, identity and driver-license data, and view the number of associated rental contracts. A client with rental history is retained rather than hard-deleted.
+- **Demo seed data:** the migrator idempotently adds four Livan X3 Pro SUVs, four Volkswagen Tharu SUVs, one Fiat Doblo Vitré, and four sample clients when their registration/email keys are not already present. All seeded vehicles are available with zero mileage. The clients cover valid, expired, soon-to-expire, and long-valid licenses. It creates no rental contracts or fleet history and never clears user-entered rental data. Sample client email addresses use the reserved `.test` domain.
+- **Rental contracts:** select an existing client and available vehicle, enter rental dates and departure mileage, price, deposit, charges, payment status, and payment method. Draft and active date ranges are checked for vehicle conflicts. The return workflow records return mileage and extra charges, marks the contract complete, updates vehicle mileage, and releases the vehicle.
+- **Fleet operations:** record mileage, maintenance, consumables, insurance, and technical inspection entries with event date, next due date, amount, provider/reference, status, and notes. Mileage entries advance the vehicle's current odometer.
+- **Fleet alerts:** approaching and overdue driver-license and fleet-operation due dates are derived from source records. The dashboard shows the next few items and the alert page lists all matches.
+- **Exports:** vehicle, client, contract, and alert lists can be exported as CSV.
 
 JWTs are signed by the API using the configured `Jwt:SigningKey`, and validated for issuer, audience, signature, and expiration. The browser verifies the saved token before rendering authenticated content, stores the access token in per-tab `sessionStorage`, and attaches it as a bearer token to API requests. SignalR receives the same token through its access-token factory. A manual or idle lock clears the browser token; unlock authenticates the password and receives a new token. Configure a unique signing key through deployment secrets/environment configuration; do not use the development example key in a deployed environment. Signing out clears the browser token immediately. JWT logout is client-side because the current tokens are stateless and are not blacklisted server-side; a copied token remains usable until expiry.
 

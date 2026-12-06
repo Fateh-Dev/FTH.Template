@@ -23,6 +23,7 @@ var redisConnection = builder.Configuration.GetConnectionString("Redis") ?? "loc
 builder.Services.AddDbContext<AppDb>(options => DatabaseProviderConfiguration.Configure(options, databaseConnection, builder.Environment.ContentRootPath));
 builder.Services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
 builder.Services.AddScoped<ITemplateAppApplicationService, TemplateAppApplicationService>();
+builder.Services.AddScoped<IRentalManagementService, RentalManagementService>();
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddScoped<IRealtimeEventPublisher, SignalRRealtimeEventPublisher>();
 builder.Services.AddControllers().AddApplicationPart(typeof(AuthController).Assembly);
