@@ -1,0 +1,66 @@
+/* Hallmark · component: archive filters · redesign: spacing polish · tokens: Parc Auto */
+/* Hallmark · critique: compact chips and filter rows needed clear, even separation. */
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.archive-shell {
+  min-height: 100vh;
+}
+
+.archive-mode-switch {
+  width: max-content;
+  min-width: 180px;
+  align-self: center;
+  margin-inline: 10px;
+  --mat-sys-primary: var(--primary);
+  --mat-sys-on-surface: var(--archive-text);
+  --mat-sys-surface: var(--archive-surface);
+}
+
+.archive-mode-switch .mat-mdc-tab-header { border: 0; }
+.archive-mode-switch .mat-mdc-tab-label-container { border: 0; }
+.archive-mode-switch .mat-mdc-tab { min-width: 80px; min-height: 40px; }
+.archive-mode-switch .mat-mdc-tab-body-wrapper { display: none; }
+
+.archive-search-dock {
+  width: min(760px, calc(100% - 28px));
+  height: auto;
+  min-height: 118px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 20px;
+}
+
+.archive-search-material { width: 100%; }
+.archive-search-material { --mat-form-field-container-height: 42px; --mat-form-field-container-vertical-padding: 9px; }
+.archive-search-material .mat-mdc-form-field-subscript-wrapper { display: none; }
+.archive-search-material .mat-mdc-form-field-infix { min-height: 42px; }
+.archive-filter-row { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 12px; }
+.archive-type-chips { min-width: 0; }
+.archive-type-chips .mat-mdc-chip-set .mdc-evolution-chip-set__chips { flex-wrap: nowrap; gap: 8px; }
+.archive-type-chips .mat-mdc-chip-option { min-height: 32px; }
+.archive-favorites-filter { min-height: 40px; color: var(--archive-text); font-size: 13px; white-space: nowrap; }
+.archive-favorites-filter .mdc-form-field { min-height: 40px; }
+
+.archive-search-field input {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .archive-mode-switch { min-width: 150px; margin-inline: 2px; }
+  .archive-filter-row { flex-wrap: wrap; justify-content: flex-start; }
+  .archive-type-chips { max-width: 100%; overflow-x: auto; }
+  .archive-search-dock { min-height: 160px; bottom: 10px; padding: 10px; }
+}
+
+.archive-preview-trigger:focus-visible,
+.archive-action:focus-visible,
+.archive-nav-item:focus-visible,
+.archive-apps-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

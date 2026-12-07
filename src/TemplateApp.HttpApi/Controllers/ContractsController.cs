@@ -13,4 +13,5 @@ public sealed class ContractsController(IRentalManagementService service) : ApiC
     [HttpPut("{id:int}")] public async Task<IActionResult> Update(int id, RentalContractInput input, CancellationToken ct) => ToAction(await service.SaveContractAsync(CurrentUserId, id, input, ct));
     [HttpPost("{id:int}/return")] public async Task<IActionResult> Return(int id, RentalReturnInput input, CancellationToken ct) => ToAction(await service.ReturnContractAsync(CurrentUserId, id, input.MileageIn, input.ExtraCharges, input.AmountPaid, ct));
     [HttpDelete("{id:int}")] public async Task<IActionResult> Delete(int id, CancellationToken ct) => ToAction(await service.DeleteContractAsync(CurrentUserId, id, ct));
+    [HttpPost("{id:int}/cancel")] public async Task<IActionResult> Cancel(int id, CancellationToken ct) => ToAction(await service.CancelContractAsync(CurrentUserId, id, ct));
 }

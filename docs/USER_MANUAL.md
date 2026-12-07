@@ -16,7 +16,9 @@ After a successful sign-in, the app keeps a JWT access token in the current brow
 
 ### Dashboard
 
-The fleet dashboard summarizes the number of vehicles, vehicles available or rented, active and draft contracts, payments recorded this month, and upcoming due dates. Use **Nouvelle location** to begin a contract or the quick links to open a fleet area. Alerts are calculated from license-expiry dates and fleet-operation due dates.
+The fleet dashboard shows fleet utilization, available/rented/maintenance/inactive vehicles, contracts waiting for confirmation, returns due today or overdue, recent rentals, fleet alerts, and contract balances. Its fleet-mix chart uses the workspace theme colors. The “paid this month” amount is the total recorded on contracts whose rental start date falls this month; it is not a transaction-date total because individual payment dates are not stored yet. Dashboard sections and numbers follow the account’s permissions.
+
+Use **Nouvelle location** to begin a contract. The return preview lists vehicles expected within seven days; choose **Tout voir** to open **Retours de véhicules**. That page sorts active contracts by expected return and counts overdue returns, returns due today, and returns due within seven days. Choose **Enregistrer le retour**, enter the return odometer, any extra charges, and payment received in one form, then confirm. The odometer cannot be lower than the departure reading. The `contracts.return` permission controls this action.
 
 The database migrator adds demo data on first run: nine available vehicles and four clients, including license dates for demonstrating alerts. Their `.test` email addresses are examples. No contracts or fleet history are seeded. Re-running the migrator does not duplicate those examples or remove records you have added.
 
@@ -38,16 +40,22 @@ The database migrator adds demo data on first run: nine available vehicles and f
 1. Open **Contrats de location** and choose **Nouveau contrat**.
 2. Select a client and an available vehicle; enter the rental period, departure mileage, daily price, deposit, charges, payment amount, and payment method.
 3. Save as **Brouillon** while preparing the agreement or confirm the rental to mark it **En location**. The app rejects overlapping draft or active periods for the same vehicle.
-4. On return, choose **Enregistrer le retour**, enter the odometer and any extra charge. The contract is completed and the vehicle becomes available again.
+4. On return, choose **Enregistrer le retour** or use **Retours de véhicules**. Enter the odometer, additional charges, and payment received in one form. The contract is completed and the vehicle becomes available again.
 5. The displayed balance uses daily rate × rental days + charges − payments. The current implementation records deposits but does not yet model a separate deposit refund transaction.
 
 ### Fleet records
 
-Open **Suivi de flotte** to record mileage, maintenance, consumables, insurance, or a technical inspection. Add an occurrence date and, when applicable, the next due date, amount, service provider, policy/reference, status, and notes. These dates feed the dashboard alerts. This first pass stores references and notes; it does not yet attach invoices or policy documents directly to an operation.
+Open **Suivi de flotte** to record maintenance, insurance, and technical inspections. A maintenance item marked **En cours** moves the vehicle into maintenance status; completing or deleting its final in-progress item releases it according to its remaining contracts. Add due dates, amount, provider, policy/reference, status, and notes. The records store document references but do not attach invoice or policy files directly.
+
+Use **Consommables** to configure a replacement interval for each vehicle by kilometers, months, or both. Record each replacement from that page or through the fleet form, selecting the standard consumable type and marking the operation completed. The next due reading and date are calculated from that replacement and shown in alerts.
+
+Use **Carburant et kilométrage** to record fuel volume, cost, date, odometer, station, and whether the tank was filled completely. L/100 km is calculated between consecutive full tanks, including intervening partial fills. Historical odometer entries remain in the fuel history; the vehicle's current odometer only moves forward. The page also accepts manual mileage readings and can export the fuel list.
+
+Open **Centre d’alertes** to review due and overdue permits, insurance, inspections, maintenance, consumables, and inactive vehicles. In **Couleurs / Paramètres**, fleet managers can set early warning days for expiring documents and maintenance, kilometer/month margins for consumables, and the inactivity period. Changes apply to the dashboard, reports, and alert center. Use **Journal des actions** to review recent fleet changes and contract returns/cancellations.
 
 ### Reports and permissions
 
-Open **Rapports et alertes** to review upcoming and overdue items and export the list. Administrators can use **Rôles et accès** to grant separate view/create/edit/delete permissions for vehicles, clients, and contracts; contract return permission; and fleet view/manage permission. Existing role changes take effect on a user's next sign-in.
+Open **Rapports et alertes** to review upcoming and overdue items, payment balances, client/vehicle activity, and vehicle cost and utilization. The cost table includes purchase price, maintenance, consumables, insurance, and fuel, plus recorded revenue and net total; use its export button for CSV. Administrators can use **Rôles et accès** to grant separate view/create/edit/delete permissions for vehicles, clients, and contracts; contract return permission; and fleet view/manage permission. Existing role changes take effect on a user's next sign-in.
 
 On refresh, the app verifies a saved token before showing the dashboard or sign-in screen. Signing out clears the browser token and returns to sign-in immediately.
 
@@ -56,6 +64,7 @@ On refresh, the app verifies a saved token before showing the dashboard or sign-
 Use the left navigation to open:
 
 - **Dashboard** for the workspace overview.
+- **Retours de véhicules** to prioritize due and overdue returns and close out an active rental.
 - **Archive** for shared files and folders.
 - **Couleurs** to adjust primary and secondary theme colors.
 - **Utilisateurs** to add workspace accounts.

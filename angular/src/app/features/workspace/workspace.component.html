@@ -1,0 +1,4 @@
+<div id="app" class="workspace-page-host"></div>
+@if (vehicleDialog(); as vehicle) {
+  <grh-vehicle-dialog [vehicle]="vehicle" (closed)="closeVehicleDialog()" (saved)="saveVehicle($event)"></grh-vehicle-dialog>
+}

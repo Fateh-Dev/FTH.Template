@@ -17,6 +17,8 @@ public sealed class Vehicle
     public long Mileage { get; set; }
     public string Status { get; set; } = "available";
     public string? Notes { get; set; }
+    public string? ImageData { get; set; }
+    public string? ThumbnailData { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

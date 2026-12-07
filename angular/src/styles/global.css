@@ -5,6 +5,7 @@
 /* Hallmark · dismissed F7 · shared light panels keep fleet data visually consistent with the existing workspace */
 /* Hallmark · dismissed F24 · the profile menu keeps its outline and shadow to separate it from page content */
 @import "tailwindcss/index.css" source(none);
+@import '@angular/material/prebuilt-themes/azure-blue.css';
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap');
 @import url('https://fonts.googleapis.com/icon?family=Material+Icons');
 @source "../app";
@@ -35,6 +36,8 @@
   --toolbar-height: 48px;
   --radius-sm: 8px;
   --radius-md: 12px;
+  --space-form-row: 12px;
+  --space-form-column: 16px;
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 14px rgba(15, 23, 42, .04);
   --shadow-md: 0 16px 40px rgba(6, 31, 78, .12);
   --font-body: Roboto, Arial, sans-serif;
@@ -139,6 +142,7 @@
   --audit-color-57: rgba(6,31,78,.32);
 }
 
+
 * { box-sizing: border-box; }
 html, body, #app { min-height: 100%; }
 html { overflow-x: clip; }
@@ -149,7 +153,7 @@ body { margin: 0; background: var(--page); color: var(--text); font-family: var(
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:active, a:active { transform: translateY(1px); }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; transition: none; }
+button:focus-visible, a:focus-visible, input:not(.mat-mdc-input-element):not(.mdc-checkbox__native-control):not(.mdc-radio__native-control):focus-visible, select:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; transition: none; }
 [dir="rtl"] body { font-family: var(--font-arabic); }
 
 .icon { width: 18px; height: 18px; flex: 0 0 auto; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -643,6 +647,15 @@ mat-toolbar.material-toolbar.mat-toolbar-single-row {
 .material-toolbar .material-avatar { width: 28px; height: 28px; flex: 0 0 28px; overflow: hidden !important; border-radius: 50%; padding: 0; }
 .material-toolbar .material-avatar img { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; object-fit: cover; }
 
+.material-toolbar button:not([mat-menu-item]) { appearance: none; border: 0; color: var(--on-primary); font: inherit; cursor: pointer; }
+.material-toolbar .material-brand { display: inline-flex; height: 44px; align-items: center; gap: 12px; padding: 0 8px 0 4px; border-radius: 9px; background: transparent; }
+.material-toolbar .material-wordmark { text-align: start; }
+.material-toolbar .toolbar-icon-button { display: inline-grid; width: 36px; height: 36px; place-items: center; padding: 0; border-radius: 9px; background: transparent; }
+.material-toolbar .toolbar-icon-button:hover { background: color-mix(in srgb, var(--on-primary) 12%, transparent); }
+.material-toolbar .material-language-button { display: inline-grid; width: 36px; min-width: 36px; height: 36px; place-items: center; padding: 0; border-radius: 8px; background: transparent; }
+.material-toolbar .material-profile-button { display: inline-flex; height: 36px; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 999px; background: transparent; }
+.material-toolbar button:not([mat-menu-item]):focus-visible { outline: 2px solid var(--on-primary); outline-offset: 2px; }
+
 /* Keep Material icon glyphs centered in their fixed-size toolbar hit areas. */
 .material-toolbar .toolbar-icon-button,
 .material-toolbar .material-language-button { display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 !important; }
@@ -663,9 +676,6 @@ mat-toolbar.material-toolbar.mat-toolbar-single-row {
 .app-dialog { width: min(420px, 100%); padding: 22px; border: 1px solid var(--border); border-radius: 14px; color: var(--text); background: var(--surface); }
 .app-dialog h2 { margin: 0 0 9px; color: var(--text); font-size: 17px; font-weight: 650; }
 .app-dialog p { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
-.app-dialog-input-label { display: grid; gap: 6px; margin-top: 16px; color: var(--text-secondary); font-size: 12px; }
-.app-dialog-input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--surface); font: inherit; }
-.app-dialog-input:focus { outline: 2px solid color-mix(in srgb, var(--primary) 32%, transparent); border-color: var(--primary); }
 .app-dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
 .employee-dialog { width: min(520px, 100%); max-height: min(90vh, 760px); overflow: auto; box-shadow: var(--shadow-md); }
 .employee-dialog .panel-header { align-items: center; }
@@ -713,7 +723,7 @@ body.archive-open { overflow: hidden; background: var(--archive-bg); color-schem
 .archive-topbar { display: grid; grid-template-columns: minmax(280px, 1fr) auto minmax(280px, 1fr); align-items: center; gap: 20px; height: 68px; flex: 0 0 68px; padding: 0 28px; background: var(--archive-header); }
 .archive-brand-zone, .archive-account-zone { display: flex; min-width: 0; align-items: center; gap: 14px; }
 .archive-brand-zone { justify-self: start; }
-.archive-apps-button, .archive-top-icon, .archive-nav-item, .archive-mode-switch button, .archive-action { display: inline-flex; align-items: center; justify-content: center; border: 0; color: var(--archive-muted); background: transparent; cursor: pointer; }
+.archive-apps-button, .archive-top-icon, .archive-nav-item, .archive-action { display: inline-flex; align-items: center; justify-content: center; border: 0; color: var(--archive-muted); background: transparent; cursor: pointer; }
 .archive-apps-button, .archive-top-icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
 .archive-apps-button:hover, .archive-top-icon:hover { color: var(--archive-text); background: var(--archive-surface-hover); }
 .archive-glyph { display: inline-flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
@@ -721,10 +731,6 @@ body.archive-open { overflow: hidden; background: var(--archive-bg); color-schem
 .archive-brand-mark { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 9px; color: var(--white); background: color-mix(in srgb, var(--archive-accent) 80%, var(--archive-blue)); }
 .archive-brand-mark .archive-glyph { font-size: 19px; }
 .archive-brand-name { color: var(--archive-text); font-size: 16px; font-weight: 600; white-space: nowrap; }
-.archive-mode-switch { display: inline-flex; gap: 2px; margin-inline-start: 4px; padding: 3px; border: 1px solid var(--archive-line); border-radius: 999px; background: var(--archive-black); }
-.archive-mode-switch button { min-height: 34px; padding: 0 15px; border-radius: 999px; color: var(--archive-muted); font-size: 13px; font-weight: 500; }
-.archive-mode-switch button:hover { color: var(--archive-text); }
-.archive-mode-switch button.is-active { color: var(--archive-text); background: var(--archive-selection); }
 .archive-main-nav { display: flex; height: 100%; align-items: stretch; justify-content: center; gap: 16px; }
 .archive-nav-item { position: relative; min-width: 72px; flex-direction: column; gap: 3px; padding: 7px 8px 5px; font-size: 12px; font-weight: 500; }
 .archive-nav-item .archive-glyph { font-size: 22px; }
@@ -828,7 +834,6 @@ body.archive-open .toast .icon { color: var(--archive-toast-accent); }
   .archive-brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
   .archive-brand-name { display: none; }
   .archive-mode-switch { margin-inline-start: 0; }
-  .archive-mode-switch button { min-height: 32px; padding-inline: 10px; font-size: 12px; }
   .archive-storage-note { display: none; }
   .archive-top-icon { width: 30px; }
   .archive-user-mark { width: 30px; height: 30px; }
@@ -1006,27 +1011,53 @@ body.archive-open .toast .icon { color: var(--archive-toast-accent); }
 .rental-shortcut:hover { color: var(--primary); background: var(--surface-muted); }
 .rental-shortcut > span { flex: 1; }
 .rental-shortcut .mat-icon { color: var(--secondary); font-size: 20px; }
+.rental-mini-alerts { display: grid; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--border); }
+.rental-mini-alerts-heading { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 2px; color: var(--text); font-size: 13px; }
+.rental-mini-alerts-heading strong { min-width: 0; font-weight: 650; }
+.rental-mini-alert { display: grid; width: 100%; min-width: 0; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); text-align: start; cursor: pointer; }
+.rental-mini-alert:hover { border-color: color-mix(in srgb, var(--primary) 38%, var(--border)); background: var(--surface-muted); }
+.rental-mini-alert > span:last-child { display: grid; min-width: 0; gap: 4px; }
+.rental-mini-alert strong, .rental-mini-alert small { display: block; min-width: 0; overflow-wrap: anywhere; }
+.rental-mini-alert strong { color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.4; }
+.rental-mini-alert small { color: var(--text-muted); font-size: 11px; line-height: 1.35; }
+.rental-mini-empty { display: block; padding: 9px 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 .rental-dashboard-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 14px; color: var(--text-secondary); font-size: 12px; }
 .rental-dashboard-heading { margin-bottom: 18px; }
+.rental-dashboard-date { display: inline-flex; min-height: 36px; align-items: center; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
 .rental-metrics-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 20px 0 16px; padding: 17px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .rental-metric { display: grid; min-width: 0; align-content: start; gap: 5px; padding: 0 18px; border-inline-start: 1px solid var(--border); }
 .rental-metric:first-child { padding-inline-start: 0; border-inline-start: 0; }
 .rental-metric > span { color: var(--text-secondary); font-size: 12px; }
 .rental-metric > strong { color: var(--primary-dark); font-size: 26px; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: break-word; min-width: 0; }
 .rental-metric > small { color: var(--text-muted); font-size: 11px; line-height: 1.45; }
+.rental-metric-skeleton { display: grid; gap: 9px; padding-inline: 18px; border-inline-start: 1px solid var(--border); }
+.rental-metric-skeleton:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.rental-metric-skeleton span, .rental-metric-skeleton strong, .rental-metric-skeleton small, .rental-skeleton span { display: block; border-radius: var(--radius-sm); background: var(--surface-muted); }
+.rental-metric-skeleton span { width: 58%; height: 13px; }
+.rental-metric-skeleton strong { width: 42%; height: 28px; }
+.rental-metric-skeleton small { width: 78%; height: 11px; }
 .rental-availability { margin: 0 0 16px; padding: 18px; background: var(--surface); }
 .rental-availability-copy { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.rental-availability-bar { display: flex; height: 10px; margin-top: 16px; overflow: hidden; border-radius: 999px; background: var(--surface-muted); }
-.rental-availability-bar span { min-width: 0; transition: width .25s ease; }
-.rental-availability-bar .available, .rental-availability-legend i.available { background: var(--secondary); }
-.rental-availability-bar .rented, .rental-availability-legend i.rented { background: var(--primary); }
-.rental-availability-bar .maintenance, .rental-availability-legend i.maintenance { background: var(--warning); }
-.rental-availability-bar .inactive, .rental-availability-legend i.inactive { background: var(--text-muted); }
-.rental-availability-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 11px; color: var(--text-secondary); font-size: 12px; }
+.rental-fleet-chart-row { display: flex; align-items: center; gap: 24px; padding: 18px 8px 2px; }
+.rental-fleet-donut { display: grid; width: 142px; height: 142px; flex: 0 0 142px; place-items: center; border-radius: 50%; background: conic-gradient(var(--secondary) 0% var(--available), var(--primary) var(--available) calc(var(--available) + var(--rented)), var(--warning) calc(var(--available) + var(--rented)) calc(var(--available) + var(--rented) + var(--maintenance)), var(--text-muted) calc(var(--available) + var(--rented) + var(--maintenance)) 100%); }
+.rental-fleet-donut > div { display: grid; width: 96px; height: 96px; place-content: center; border-radius: 50%; background: var(--surface); text-align: center; }
+.rental-fleet-donut strong { color: var(--text); font-size: 25px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rental-fleet-donut span { margin-top: 4px; color: var(--text-muted); font-size: 11px; }
+.rental-availability-legend { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 11px 22px; margin: 0; color: var(--text-secondary); font-size: 12px; }
 .rental-availability-legend > span { display: inline-flex; align-items: center; gap: 7px; }
 .rental-availability-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.rental-availability-legend i.available { background: var(--secondary); }
+.rental-availability-legend i.rented { background: var(--primary); }
+.rental-availability-legend i.maintenance { background: var(--warning); }
+.rental-availability-legend i.inactive { background: var(--text-muted); }
 .rental-availability-legend .rental-pending { margin-inline-start: auto; color: var(--primary); font-weight: 600; }
+.rental-skeleton { display: grid; gap: 16px; }
+.rental-skeleton span { height: 14px; }
+.rental-skeleton span:first-child { width: 40%; }
+.rental-skeleton span:nth-child(2) { width: 100%; height: 142px; }
+.rental-skeleton span:last-child { width: 72%; }
 .rental-dashboard-insights { margin-bottom: 16px; }
+.rental-dashboard-grid.single { grid-template-columns: minmax(0, 1fr); }
 .rental-recent-panel { overflow: hidden; }
 .rental-recent-panel .table-wrap { overflow-x: auto; }
 .rental-recent-panel table { min-width: 780px; }
@@ -1037,11 +1068,61 @@ body.archive-open .toast .icon { color: var(--archive-toast-accent); }
 .text-action { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 0; background: transparent; color: var(--primary); font: inherit; cursor: pointer; }
 .text-action .icon { width: 14px; height: 14px; }
 .rental-table-panel { overflow: hidden; }
+.vehicle-view-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.vehicle-view-toggle .btn[aria-pressed="true"] { border-color: color-mix(in srgb, var(--primary) 38%, var(--border)); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); color: var(--primary); }
+.vehicle-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; padding: 18px; }
+.vehicle-card-grid[hidden], .rental-table-panel .table-wrap[hidden] { display: none !important; }
+.vehicle-card { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.vehicle-card:hover { border-color: color-mix(in srgb, var(--primary) 28%, var(--border)); box-shadow: 0 10px 26px color-mix(in srgb, var(--text) 8%, transparent); transform: translateY(-2px); }
+.vehicle-card-media { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface-muted); }
+.vehicle-card-media > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vehicle-card-media > .rental-status { position: absolute; top: 12px; inset-inline-start: 12px; box-shadow: 0 2px 8px #00000012; }
+.vehicle-card-placeholder { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: var(--text-secondary); font-size: 12px; }
+.vehicle-card-placeholder .material-icons { font-size: 34px; opacity: .55; }
+.vehicle-card-body { padding: 14px; }
+.vehicle-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.vehicle-card-heading h2 { margin: 0; color: var(--text); font-size: 15px; font-weight: 650; line-height: 1.35; }
+.vehicle-card-heading > div > span { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
+.vehicle-card-heading .row-actions { flex: 0 0 auto; }
+.vehicle-card-specs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+.vehicle-card-specs span { padding: 4px 8px; border-radius: 999px; background: var(--surface-muted); color: var(--text-secondary); font-size: 11px; }
+.vehicle-card-footer { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.vehicle-card-footer span { color: var(--text-secondary); font-size: 12px; }
+.vehicle-card-footer strong { color: var(--text); font-size: 14px; font-weight: 650; }
+.vehicle-grid-empty { grid-column: 1 / -1; display: flex; min-height: 180px; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: var(--text-secondary); text-align: center; }
+.vehicle-grid-empty .material-icons { font-size: 32px; }
+.vehicle-grid-empty strong { color: var(--text); }
+.vehicle-photo-field { display: flex; flex-direction: column; gap: 8px; }
+.vehicle-photo-preview { position: relative; display: grid; width: min(100%, 360px); aspect-ratio: 16 / 10; place-items: center; overflow: hidden; border: 1px dashed var(--border); border-radius: var(--radius-sm); background: var(--surface-muted); }
+.vehicle-photo-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vehicle-photo-placeholder { display: flex; align-items: center; flex-direction: column; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+.vehicle-photo-field > small { color: var(--text-secondary); font-size: 11px; }
+@media (max-width: 640px) {
+  .rental-page .table-toolbar { align-items: stretch; }
+  .rental-page .table-toolbar > .vehicle-view-toggle { align-self: flex-start; }
+  .rental-page .table-toolbar > .rental-result-count { align-self: flex-end; }
+  .vehicle-card-grid { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+}
 .rental-result-count { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
 .rental-table-panel .table-wrap { overflow-x: auto; }
 .rental-table-panel table { min-width: 760px; }
 .rental-table-panel th, .rental-table-panel td { vertical-align: middle; }
 .rental-table-panel td strong { color: var(--text); font-weight: 600; }
+
+/* Hallmark · app screens · preserve fleet workspace tokens and component language · v2.0.0 */
+.fleet-inline-form, .fleet-alert-settings { margin-block: 16px; overflow: hidden; }
+.fleet-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 14px; padding: 18px; }
+.fleet-form-grid > label { display: grid; min-width: 0; gap: 7px; color: var(--text-secondary); font-size: 13px; }
+.fleet-form-grid .form-control { width: 100%; min-width: 0; }
+.fleet-form-grid > .btn { min-height: 40px; }
+.fleet-check-field { display: flex !important; min-height: 40px; align-items: center; gap: 9px !important; color: var(--text) !important; }
+.fleet-check-field input { width: 18px; height: 18px; accent-color: var(--primary); }
+.fleet-alert-settings .panel-body { padding: 18px; }
+.fleet-alert-settings details pre, .rental-table-panel details pre { max-width: 44rem; max-height: 16rem; overflow: auto; padding: 10px; border-radius: var(--radius-sm); background: var(--surface-muted); color: var(--text); white-space: pre-wrap; overflow-wrap: break-word; }
+.rental-table-panel details summary { color: var(--primary); cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 960px) { .fleet-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .fleet-form-grid { grid-template-columns: minmax(0, 1fr); padding: 14px; } .fleet-form-grid > .btn { width: 100%; } }
 .cell-sub { display: block; margin-top: 3px; color: var(--text-muted); font-size: 12px; }
 .rental-status, .rental-priority { display: inline-flex; align-items: center; min-height: 23px; padding: 2px 8px; border-radius: 999px; background: var(--surface-muted); color: var(--text-secondary); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .rental-status.available, .rental-status.completed, .rental-status.valid { background: color-mix(in srgb, var(--success) 10%, var(--surface)); color: var(--success); }
@@ -1055,15 +1136,194 @@ body.archive-open .toast .icon { color: var(--archive-toast-accent); }
 .rental-empty strong { color: var(--text-secondary); font-size: 14px; }
 .rental-empty span { margin-top: 5px; font-size: 12px; }
 .rental-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--error); }
+.rental-empty-state { margin-block: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-muted); color: var(--text-secondary); }
+.rental-returns-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 18px; }
+.rental-returns-summary article { display: grid; min-width: 0; gap: 7px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.rental-returns-summary article span { color: var(--text-secondary); font-size: 13px; }
+.rental-returns-summary article strong { color: var(--primary-dark); font-size: 27px; font-variant-numeric: tabular-nums; }
+.rental-returns-summary article:first-child strong { color: var(--error); }
+.rental-return-dialog { width: min(520px, 100%); }
+.rental-return-fields { display: grid; gap: 14px; }
+.rental-return-fields > p { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.rental-return-fields label { display: grid; gap: 6px; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
 .rental-dialog { width: min(760px, 100%); max-width: 100%; max-height: min(88vh, 800px); overflow: auto; }
 .rental-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
 .rental-form-grid > label { min-width: 0; display: grid; gap: 6px; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
 .rental-form-grid .form-control { width: 100%; min-width: 0; }
 .rental-field-wide { grid-column: 1 / -1; }
 .rental-field-wide textarea { min-height: 76px; resize: vertical; }
+.rental-vehicle-dialog { display: flex; width: min(1040px, 100%); height: min(880px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); flex-direction: column; overflow: hidden; }
+.rental-dialog-header { flex: 0 0 auto; padding: 20px 24px; }
+.rental-dialog-header .panel-title { font-size: 19px; letter-spacing: -.02em; }
+.rental-dialog-header .panel-meta { max-width: 660px; margin-top: 5px; line-height: 1.5; }
+.rental-vehicle-form-grid { display: block; flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 20px 24px; }
+.vehicle-editor { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, .85fr); align-items: start; gap: 18px 26px; }
+.vehicle-editor-view-switch { display: flex; grid-column: 1 / -1; align-items: center; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.vehicle-editor-view-switch button { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.vehicle-editor-view-switch button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.vehicle-editor-view-switch button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--primary) 20%, var(--border)); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); color: var(--primary); }
+.vehicle-editor-view-switch .material-icons { font-size: 16px; }
+.vehicle-editor-main { display: grid; min-width: 0; gap: 14px; }
+.vehicle-editor-aside { grid-column: 2; grid-row: 2 / span 2; align-content: start; }
+.vehicle-editor-specs { grid-column: 1; }
+.vehicle-editor[data-vehicle-view="details"] .vehicle-editor-specs { display: none; }
+.vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-main, .vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-specs, .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-main, .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-aside { display: none; }
+.vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-aside { grid-column: 1 / -1; grid-row: 2; }
+.vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-specs { grid-column: 1 / -1; grid-row: 2; }
+.vehicle-editor-section { display: flex; align-items: flex-start; gap: 11px; }
+.vehicle-editor-section-spaced { margin-top: 8px; }
+.vehicle-editor-step { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 9px; background: color-mix(in srgb, var(--primary) 9%, var(--surface)); color: var(--primary); font-size: 11px; font-weight: 750; }
+.vehicle-editor-section h3, .vehicle-photo-panel-heading h3 { margin: 0; color: var(--text); font-size: 14px; font-weight: 700; }
+.vehicle-editor-section p, .vehicle-photo-panel-heading p { margin: 3px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
+.vehicle-editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.vehicle-editor-fields > label, .vehicle-editor-notes { display: grid; min-width: 0; gap: 6px; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.vehicle-editor-fields .form-control, .vehicle-editor-notes .form-control { min-width: 0; width: 100%; }
+.vehicle-editor-fields-primary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.vehicle-editor-fields-primary > label:first-child { grid-column: 1 / -1; }
+.vehicle-editor-advanced { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.vehicle-editor-advanced > summary { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; color: var(--text); cursor: pointer; list-style: none; }
+.vehicle-editor-advanced > summary::-webkit-details-marker { display: none; }
+.vehicle-editor-advanced > summary span { display: grid; gap: 3px; }
+.vehicle-editor-advanced > summary strong { font-size: 12px; }
+.vehicle-editor-advanced > summary small { color: var(--text-secondary); font-size: 10px; font-weight: 400; }
+.vehicle-editor-advanced[open] > summary { border-bottom: 1px solid var(--border); }
+.vehicle-editor-advanced[open] > summary .material-icons { transform: rotate(180deg); }
+.vehicle-editor-advanced > summary .material-icons { color: var(--text-secondary); transition: transform .18s ease; }
+.vehicle-editor-advanced-fields { padding: 12px; }
+.vehicle-editor-notes textarea { min-height: 56px; resize: vertical; }
+.vehicle-editor-aside { display: grid; gap: 12px; }
+.vehicle-photo-panel { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-muted) 48%, var(--surface)); }
+.vehicle-photo-panel-heading { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.vehicle-photo-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--primary); }
+.vehicle-photo-icon .material-icons { font-size: 19px; }
+.vehicle-photo-panel-heading p { max-width: 240px; }
+.vehicle-photo-dropzone { display: block; cursor: pointer; }
+.vehicle-photo-preview { position: relative; display: grid; width: 100%; aspect-ratio: 4 / 3; place-items: center; overflow: hidden; border: 1px dashed color-mix(in srgb, var(--primary) 40%, var(--border)); border-radius: var(--radius-sm); background: var(--surface); transition: border-color .15s ease, background .15s ease; }
+.vehicle-photo-dropzone:hover .vehicle-photo-preview { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 3%, var(--surface)); }
+.vehicle-photo-preview > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vehicle-photo-placeholder { display: flex; max-width: 220px; align-items: center; flex-direction: column; gap: 7px; padding: 20px; color: var(--text-secondary); text-align: center; }
+.vehicle-photo-placeholder > .material-icons { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--primary) 9%, var(--surface)); color: var(--primary); font-size: 21px; }
+.vehicle-photo-placeholder strong { color: var(--text); font-size: 12px; }
+.vehicle-photo-placeholder span:last-child { font-size: 10px; line-height: 1.45; }
+.vehicle-photo-change { position: absolute; right: 9px; bottom: 9px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 10px; font-weight: 650; opacity: 0; transition: opacity .15s ease; }
+.vehicle-photo-change .material-icons { font-size: 14px; }
+.vehicle-photo-preview:hover .vehicle-photo-change { opacity: 1; }
+.vehicle-photo-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+.vehicle-photo-input:focus-visible + .vehicle-photo-guidance { outline: 2px solid var(--primary); outline-offset: 2px; }
+.vehicle-photo-guidance { display: flex; align-items: flex-start; gap: 7px; margin-top: 10px; color: var(--text-secondary); font-size: 10px; line-height: 1.5; }
+.vehicle-photo-guidance .material-icons { flex: 0 0 auto; font-size: 15px; color: var(--primary); }
+.vehicle-photo-tip { display: flex; align-items: flex-start; gap: 8px; padding: 11px 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--secondary) 7%, var(--surface)); color: var(--text-secondary); }
+.vehicle-photo-tip .material-icons { flex: 0 0 auto; color: var(--secondary); font-size: 17px; }
+.vehicle-photo-tip p { margin: 0; font-size: 10px; line-height: 1.5; }
+.rental-dialog-actions { flex: 0 0 auto; padding: 14px 24px; border-top: 1px solid var(--border); background: var(--surface); }
+@media (max-width: 760px) {
+  .employee-dialog-backdrop:has(.rental-vehicle-dialog) { padding: 0; }
+  .rental-vehicle-dialog { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .rental-dialog-header, .rental-vehicle-form-grid { padding-inline: 16px; }
+  .rental-dialog-header { padding-block: 12px; }
+  .rental-dialog-header .panel-title { font-size: 17px; }
+  .rental-dialog-header .panel-meta { font-size: 11px; }
+  .rental-vehicle-form-grid { padding-block: 12px; }
+  .vehicle-editor { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .vehicle-editor-view-switch { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; margin: 0; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-muted); }
+  .vehicle-editor-view-switch button { min-height: 36px; padding-inline: 6px; border: 0; border-radius: calc(var(--radius-sm) - 3px); font-size: 11px; }
+  .vehicle-editor[data-vehicle-view="details"] .vehicle-editor-main { display: grid; }
+  .vehicle-editor[data-vehicle-view="details"] .vehicle-editor-aside, .vehicle-editor[data-vehicle-view="details"] .vehicle-editor-specs { display: none; }
+  .vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-main, .vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-specs { display: none; }
+  .vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-aside { display: grid; }
+  .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-main, .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-aside { display: none; }
+  .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-specs { display: block; }
+  .vehicle-editor-aside { grid-column: 1; grid-row: auto; align-content: start; }
+  .vehicle-editor-specs { grid-column: 1; }
+  .vehicle-photo-panel { padding: 12px; }
+  .vehicle-photo-preview { width: min(100%, 520px); aspect-ratio: 16 / 9; margin-inline: auto; }
+  .vehicle-photo-tip { padding: 8px 10px; }
+  .vehicle-photo-tip p { font-size: 10px; }
+  .rental-dialog-actions { padding: 10px 16px; }
+}
+@media (max-width: 420px) { .vehicle-editor-fields, .vehicle-editor-fields-primary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; } .vehicle-editor-fields-primary > label:first-child { grid-column: 1 / -1; } .vehicle-editor-main { gap: 10px; } .vehicle-editor-section { gap: 8px; } .vehicle-editor-section-spaced { margin-top: 2px; } .vehicle-editor-section p { display: none; } .rental-dialog-actions { align-items: stretch; } .rental-dialog-actions .btn { flex: 1; justify-content: center; } }
+@media (max-height: 620px) and (min-width: 761px) {
+  .rental-vehicle-dialog { height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); }
+  .rental-dialog-header { padding-block: 10px; }
+  .rental-dialog-header .panel-meta, .vehicle-editor-section p, .vehicle-photo-tip { display: none; }
+  .rental-vehicle-form-grid { padding-block: 10px; }
+  .vehicle-editor-main { gap: 8px; }
+  .vehicle-editor-fields { gap: 8px; }
+  .vehicle-editor { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .vehicle-editor-view-switch { padding-bottom: 6px; }
+  .vehicle-editor[data-vehicle-view="details"] .vehicle-editor-main { display: grid; }
+  .vehicle-editor[data-vehicle-view="details"] .vehicle-editor-aside, .vehicle-editor[data-vehicle-view="details"] .vehicle-editor-specs { display: none; }
+  .vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-main, .vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-specs { display: none; }
+  .vehicle-editor[data-vehicle-view="photo"] .vehicle-editor-aside { display: grid; }
+  .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-main, .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-aside { display: none; }
+  .vehicle-editor[data-vehicle-view="specs"] .vehicle-editor-specs { display: block; }
+  .vehicle-editor-aside, .vehicle-editor-specs { grid-column: 1; grid-row: auto; }
+  .vehicle-photo-preview { aspect-ratio: 16 / 9; max-height: 34vh; }
+  .rental-dialog-actions { padding-block: 8px; }
+}
 .btn-compact { min-height: 32px; padding: 0 10px; font-size: 12px; }
 .rental-page .page-head { margin-bottom: 16px; }
 .rental-page .table-toolbar { padding-block: 10px; }
+.rental-report-page .page-head { align-items: flex-start; gap: 16px; }
+.rental-report-page .page-head > div:first-child { min-width: 0; }
+.rental-report-page .page-head .head-actions { flex: 0 0 auto; }
+.rental-report-page .rental-stats { margin-top: 0; }
+.rental-report-page .rental-stat-head { min-height: 38px; align-items: flex-start; }
+.rental-report-page .rental-stat-head > span { max-width: 18ch; line-height: 1.4; }
+.rental-report-page .rental-stat > small { min-height: 2.6em; line-height: 1.35; }
+.rental-report-alerts,
+.rental-report-outstanding { margin-bottom: 16px; }
+.rental-report-page .panel-header { align-items: flex-start; }
+.rental-report-page .panel-header > div:first-child { min-width: 0; }
+.rental-report-page .panel-meta { max-width: 78ch; line-height: 1.45; }
+.rental-report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.rental-report-grid .rental-data-panel { display: flex; min-width: 0; flex-direction: column; }
+.rental-report-grid .table-wrap { flex: 1 1 auto; min-width: 0; }
+.rental-report-grid table { min-width: 620px; }
+@media (max-width: 680px) {
+  .rental-report-page .page-head { align-items: stretch; flex-direction: column; }
+  .rental-report-page .page-head .head-actions { width: 100%; }
+  .rental-report-page .page-head .head-actions .btn { justify-content: center; }
+  .rental-report-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) { .rental-stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .rental-metrics-strip { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 16px; } .rental-metric:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; } .rental-dashboard-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 560px) { .rental-stats { gap: 8px; } .rental-stat { min-height: 100px; padding: 12px; } .rental-stat > strong { font-size: 21px; } .rental-form-grid { grid-template-columns: minmax(0,1fr); } .rental-field-wide { grid-column: auto; } .rental-dashboard-foot { align-items: flex-start; flex-direction: column; gap: 8px; } .rental-state { align-items: flex-start; flex-direction: column; } .rental-availability { padding: 14px; } .rental-availability-copy { align-items: flex-start; flex-direction: column; gap: 8px; } .rental-availability-legend { gap: 9px 14px; } .rental-availability-legend .rental-pending { margin-inline-start: 0; width: 100%; } .rental-metrics-strip { grid-template-columns: minmax(0,1fr); padding: 0; } .rental-metric, .rental-metric:first-child, .rental-metric:nth-child(3) { min-height: 0; padding: 12px 0; border-inline-start: 0; border-bottom: 1px solid var(--border); } .rental-metric:last-child { border-bottom: 0; } .rental-metric > strong { font-size: 24px; } }
+@media (max-width: 560px) {
+  .rental-dashboard-heading .head-actions { width: 100%; justify-content: space-between; }
+  .rental-dashboard-date { white-space: normal; }
+  .rental-fleet-chart-row { align-items: flex-start; gap: 16px; padding-inline: 0; }
+  .rental-fleet-donut { width: 112px; height: 112px; flex-basis: 112px; }
+  .rental-fleet-donut > div { width: 76px; height: 76px; }
+  .rental-fleet-donut strong { font-size: 21px; }
+  .rental-availability-legend { gap: 9px 12px; }
+  .rental-availability-legend .rental-pending { width: 100%; margin-inline-start: 0; }
+  .rental-returns-summary { gap: 8px; }
+  .rental-returns-summary article { padding: 12px; }
+  .rental-returns-summary article span { font-size: 12px; }
+  .rental-returns-summary article strong { font-size: 22px; }
+}
+
+.form-group { margin-bottom: 16px; }
+.theme-settings-grid, .profile-layout { gap: var(--space-form-column); }
+.theme-color-field { row-gap: var(--space-form-row); column-gap: var(--space-form-column); }
+.role-details-fields { gap: var(--space-form-row); }
+.role-details-fields label:not(:first-child) { margin-top: 0; }
+.employee-dialog-fields { row-gap: var(--space-form-row); column-gap: var(--space-form-column); }
+.employee-dialog-fields label { gap: 8px; }
+.profile-form { gap: var(--space-form-row); }
+.profile-form > label { margin-top: 0; }
+.fleet-form-grid { gap: var(--space-form-row) var(--space-form-column); padding: 16px; }
+.fleet-form-grid > label { gap: 8px; }
+.rental-form-grid { row-gap: var(--space-form-row); column-gap: var(--space-form-column); }
+.rental-form-grid > label { gap: 8px; }
+.rental-return-fields { gap: var(--space-form-row); }
+.rental-return-fields label { gap: 8px; }
+.vehicle-editor-fields { row-gap: var(--space-form-row); column-gap: var(--space-form-column); }
+.vehicle-editor-main { gap: var(--space-form-row); }
+.vehicle-editor-aside { gap: var(--space-form-row); }
+.message-compose { gap: var(--space-form-row); }
+.mail-compose { gap: var(--space-form-column); }
+.mail-compose > label { gap: 8px; }
+.archive-share-search { gap: 8px; }
+.app-dialog-actions { gap: 12px; }
 

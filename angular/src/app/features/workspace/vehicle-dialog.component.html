@@ -1,0 +1,66 @@
+<div class="vehicle-dialog-backdrop" role="presentation">
+  <form class="vehicle-dialog" [formGroup]="form" (ngSubmit)="submit()" aria-labelledby="vehicle-dialog-title" novalidate>
+    <header class="vehicle-dialog-header">
+      <div>
+        <span class="vehicle-dialog-kicker">Parc automobile</span>
+        <h2 id="vehicle-dialog-title">{{ isEditing ? 'Modifier le véhicule' : 'Ajouter un véhicule' }}</h2>
+        <p>Les champs essentiels d’abord. Les détails et la photo restent accessibles dans leurs onglets.</p>
+      </div>
+      <button class="vehicle-close-button" type="button" aria-label="Fermer le formulaire" (click)="closed.emit()"><mat-icon>close</mat-icon></button>
+    </header>
+
+    <mat-tab-group class="vehicle-tabs" animationDuration="0ms" mat-stretch-tabs="false" preserveContent>
+      <mat-tab label="Informations">
+        <div class="vehicle-tab-content vehicle-primary-fields">
+          <div class="section-heading"><span>01</span><div><h3>Identification</h3><p>Les informations utilisées dans les fiches et contrats.</p></div></div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Immatriculation</mat-label><input matInput formControlName="registration" autocomplete="off" required maxlength="40"/>
+            @if (form.controls.registration.hasError('required') && form.controls.registration.touched) { <mat-error>L’immatriculation est requise.</mat-error> }
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Marque</mat-label><input matInput formControlName="make" required maxlength="80"/></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Modèle</mat-label><input matInput formControlName="model" required maxlength="100"/></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Année</mat-label><input matInput type="number" formControlName="year" min="1950" max="2200" required/></mat-form-field>
+          <div class="section-heading section-heading-spaced"><span>02</span><div><h3>Tarification et disponibilité</h3><p>Le prix de location et l’état actuel du véhicule.</p></div></div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Tarif journalier (DZD)</mat-label><input matInput type="number" formControlName="dailyRate" min="0" step="100" required/></mat-form-field>
+          <div class="status-picker field-wide"><span class="choice-label">Disponibilité</span><mat-chip-listbox formControlName="status" aria-label="Disponibilité du véhicule"><mat-chip-option value="available">Disponible</mat-chip-option><mat-chip-option value="reserved">Réservé</mat-chip-option><mat-chip-option value="rented">En location</mat-chip-option><mat-chip-option value="maintenance">En entretien</mat-chip-option><mat-chip-option value="immobilized">Immobilisé</mat-chip-option><mat-chip-option value="inactive">Inactif</mat-chip-option></mat-chip-listbox></div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Photo">
+        <div class="vehicle-tab-content photo-tab-content">
+          <section class="vehicle-photo-panel">
+            <div class="photo-heading"><span class="photo-icon"><mat-icon>photo_camera</mat-icon></span><div><h3>Photo du véhicule</h3><p>Ajoutez une image pour reconnaître votre véhicule dans les cartes de la flotte.</p></div></div>
+            <label class="photo-dropzone" for="vehicle-image-file">
+              @if (previewData) { <img [src]="previewData" alt="Aperçu de la photo du véhicule"/> }
+              @else { <span class="photo-empty"><mat-icon>add_a_photo</mat-icon><strong>Ajouter une photo</strong><span>Choisissez une image depuis votre appareil</span></span> }
+              <span class="photo-change"><mat-icon>photo_camera</mat-icon>{{ previewData ? 'Changer la photo' : 'Parcourir les fichiers' }}</span>
+            </label>
+            <input id="vehicle-image-file" class="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp" (change)="onPhotoSelected($event)" aria-label="Choisir une photo du véhicule"/>
+            <div class="photo-help"><mat-icon>info</mat-icon><span>JPG, PNG ou WebP · 8 Mo maximum<br/>La photo et la vignette sont optimisées automatiquement.</span></div>
+            @if (photoError) { <p class="photo-error" role="alert">{{ photoError }}</p> }
+          </section>
+          <p class="photo-tip"><mat-icon>tips_and_updates</mat-icon>Une photo horizontale bien éclairée donne le meilleur aperçu sur les cartes.</p>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Caractéristiques">
+        <div class="vehicle-tab-content vehicle-spec-fields">
+          <div class="section-heading field-wide"><span>03</span><div><h3>Caractéristiques et coûts</h3><p>Les détails utiles au suivi opérationnel de votre flotte.</p></div></div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Catégorie</mat-label><input matInput formControlName="category" maxlength="60"/></mat-form-field>
+          <div class="choice-field field-wide"><span class="choice-label">Carburant</span><mat-radio-group formControlName="fuel" class="choice-options" aria-label="Type de carburant"><mat-radio-button value="Essence">Essence</mat-radio-button><mat-radio-button value="Diesel">Diesel</mat-radio-button><mat-radio-button value="Hybride">Hybride</mat-radio-button><mat-radio-button value="Électrique">Électrique</mat-radio-button></mat-radio-group></div>
+          <div class="choice-field field-wide"><span class="choice-label">Transmission</span><mat-radio-group formControlName="transmission" class="choice-options" aria-label="Type de transmission"><mat-radio-button value="Manuelle">Manuelle</mat-radio-button><mat-radio-button value="Automatique">Automatique</mat-radio-button></mat-radio-group></div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Couleur</mat-label><input matInput formControlName="color" maxlength="40"/></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Nombre de places</mat-label><input matInput type="number" formControlName="seats" min="1" max="100" required/></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Prix d’achat (DZD)</mat-label><input matInput type="number" formControlName="purchasePrice" min="0" step="1000"/></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Kilométrage (km)</mat-label><input matInput type="number" formControlName="mileage" min="0" required/></mat-form-field>
+          <mat-form-field appearance="outline" class="field-wide" subscriptSizing="dynamic"><mat-label>Notes internes</mat-label><textarea matInput formControlName="notes" rows="2" placeholder="Informations utiles pour l’équipe…"></textarea></mat-form-field>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+
+    <footer class="vehicle-dialog-actions">
+      <button class="btn btn-secondary" type="button" (click)="closed.emit()">Annuler</button>
+      <button class="btn btn-primary" type="submit" [disabled]="saving">{{ saving ? 'Enregistrement…' : (isEditing ? 'Enregistrer les modifications' : 'Ajouter le véhicule') }}</button>
+    </footer>
+  </form>
+</div>

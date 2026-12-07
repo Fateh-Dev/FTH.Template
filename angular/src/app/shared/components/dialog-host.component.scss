@@ -1,0 +1,17 @@
+:host {
+  display: contents;
+}
+
+.app-dialog-backdrop {
+  z-index: 1500;
+}
+
+.app-dialog-input-field { display: block; width: min(100%, 440px); margin-top: 14px; }
+.app-dialog-input-field { --mat-form-field-container-height: 42px; --mat-form-field-container-vertical-padding: 9px; }
+.app-dialog-input-field .mat-mdc-form-field-infix { min-height: 42px; }
+
+.app-dialog button:focus-visible,
+.app-dialog input:not(.mat-mdc-input-element):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

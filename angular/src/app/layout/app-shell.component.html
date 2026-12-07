@@ -2,5 +2,9 @@
   @if (authReady() && !login() && !locked() && page() !== 'archive') {
     <grh-toolbar [page]="page()" [language]="language()" [sidebarCollapsed]="sidebarCollapsed()" [userName]="profileName()" [profileImage]="profileImage()"></grh-toolbar>
   }
-  <div id="app"></div>
+  <grh-workspace [hidden]="page() === 'archive' || !authReady() || login() || locked()"></grh-workspace>
+  @if (page() === 'archive' && authReady() && !login() && !locked()) {
+    <grh-archive [active]="true" [canCreate]="permissions().includes('archive.create')" [canEdit]="permissions().includes('archive.edit')" [canDelete]="permissions().includes('archive.delete')" [canShare]="permissions().includes('archive.share')" [currentUserId]="userId()" [language]="language()"></grh-archive>
+  }
+  <grh-dialog-host></grh-dialog-host>
 </div>

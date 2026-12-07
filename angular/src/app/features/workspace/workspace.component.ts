@@ -1,7 +1,10 @@
-import { apiClient } from '../../core/api-client.js';
-import { archiveImagePreview, archivePage, deleteArchiveFile, loadArchiveFiles, saveArchiveFile, saveArchiveFolder, updateArchiveFile } from '../archive/archive.js';
-import { escapeHtml } from '../../shared/escape-html.js';
-import { showConfirmDialog, showPromptDialog } from '../../shared/dialogs.js';
+// @ts-nocheck
+import { AfterViewInit, ChangeDetectionStrategy, Component, ViewChild, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { apiClient } from '../../core/services/api-client.service';
+import { escapeHtml } from '../../shared/utilities/escape-html';
+import { showConfirmDialog, showPromptDialog } from '../../shared/services/dialog.service';
+import { VehicleDialogComponent } from './vehicle-dialog.component';
 
 const icons = {
   menu: '<svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
@@ -65,7 +68,7 @@ const defaultRoles = [
   { id: 'read-only', name: 'Consultation', description: 'Consultation des informations autorisées.', permissions: { dashboard: { view: true }, archive: { view: true } } }
 ];
 const savedProfile = JSON.parse(localStorage.getItem('template-app-profile') || 'null') || {};
-const state = { lang: 'fr', page: 'dashboard', sidebarCollapsed: false, mobileOpen: false, authReady: false, login: true, locked: false, lockError: '', passwordVisible: false, user: null, employees: [], employeeModal: null, users: [], roles: [], selectedRoleId: null, dashboardSummary: null, leaveRequests: [], report: null, rentalSummary: null, rentalReport: null, rentalAlerts: [], vehicles: [], clients: [], contracts: [], fleetRecords: [], rentalQuery: '', rentalStatus: 'all', rentalKind: 'all', rentalModal: null, rentalLoading: false, rentalError: false, rentalLoadSequence: 0, primaryColor: savedTheme.primary || '#0D47A1', secondaryColor: savedTheme.secondary || '#0D9488', profile: { name: savedProfile.name || 'Template Administrator', email: savedProfile.email || 'admin@template-app.local', phone: savedProfile.phone || '', image: savedProfile.image || '' }, archiveFiles: [], archiveLoaded: false, archiveError: false, archiveTab: 'files', archiveQuery: '', archiveShare: null, messagesOpen: false, messageContacts: [], messageContactId: null, messageThread: [], messageLoading: false, messageSending: false, messageAttachment: null, messageDraft: '', mailOpen: false, mailMode: 'inbox', mailItems: [], mailContacts: [], mailRecipientQuery: '', mailSelectedId: null, mailLoading: false, mailComposing: false, mailSending: false, mailRecipientId: '', mailSubject: '', mailBody: '', mailAttachment: null };
+const state = { lang: 'fr', page: 'dashboard', sidebarCollapsed: false, mobileOpen: false, authReady: false, login: true, locked: false, lockError: '', passwordVisible: false, user: null, employees: [], employeeModal: null, users: [], roles: [], selectedRoleId: null, leaveRequests: [], report: null, rentalSummary: null, rentalReport: null, rentalAlerts: [], vehicles: [], clients: [], contracts: [], fleetRecords: [], fuelEntries: [], mileageRecords: [], consumables: [], auditLogs: [], alertSettings: null, rentalQuery: '', rentalStatus: 'all', rentalKind: 'all', rentalModal: null, vehicleView: localStorage.getItem('template-app-vehicle-view') === 'grid' ? 'grid' : 'table', returnContractId: null, rentalLoading: false, rentalError: false, rentalAlertsError: false, rentalLoadSequence: 0, primaryColor: savedTheme.primary || '#0D47A1', secondaryColor: savedTheme.secondary || '#0D9488', profile: { name: savedProfile.name || 'Template Administrator', email: savedProfile.email || 'admin@template-app.local', phone: savedProfile.phone || '', image: savedProfile.image || '' }, archiveFiles: [], archiveLoaded: false, archiveError: false, archiveTab: 'files', archiveQuery: '', archiveShare: null, messagesOpen: false, messageContacts: [], messageContactId: null, messageThread: [], messageLoading: false, messageSending: false, messageAttachment: null, messageDraft: '', mailOpen: false, mailMode: 'inbox', mailItems: [], mailContacts: [], mailRecipientQuery: '', mailSelectedId: null, mailLoading: false, mailComposing: false, mailSending: false, mailRecipientId: '', mailSubject: '', mailBody: '', mailAttachment: null };
 const genericText = {
   fr: { settings: 'Paramètres', totalEmployees: 'Comptes utilisateurs', activeEmployees: 'Comptes actifs', onLeave: 'Rôles configurés', pending: 'Fichiers archivés', dashboardDesc: 'Vue d’ensemble de votre espace de travail.', activity: 'Activité récente', activityDesc: 'Les dernières mises à jour de votre espace.', context: 'Votre espace', contextTitle: 'Un espace de travail prêt à évoluer.', contextDesc: 'Gérez les accès, organisez vos fichiers et suivez les changements depuis un seul endroit.', company: 'Espace de travail partagé', location: 'Accès contrôlé par rôle', period: 'Fichiers et notifications en direct', quickActions: 'Accès rapides', manageRecords: 'Parcourir l’archive', leaveRequests: 'Gérer les utilisateurs', reports: 'Gérer les rôles', signInDesc: 'Connectez-vous à votre espace de location.', brandSubtitle: 'La gestion de flotte automobile, claire et connectée.', addEmployee: 'Ouvrir l’archive', lock: 'Verrouiller l’écran', unlock: 'Déverrouiller', lockedTitle: 'Espace verrouillé', lockedDesc: 'Saisissez votre mot de passe pour reprendre votre session.', version: 'Parc Auto · Gestion locative sécurisée', loginFooter: 'Parc Auto · Gestion de flotte', loginTitle: 'Votre agence, au même endroit.' },
   ar: { settings: 'الإعدادات', totalEmployees: 'حسابات المستخدمين', activeEmployees: 'الحسابات النشطة', onLeave: 'الأدوار المُهيأة', pending: 'الملفات المؤرشفة', dashboardDesc: 'نظرة عامة على مساحة العمل.', activity: 'النشاط الأخير', activityDesc: 'آخر التحديثات في مساحة العمل.', context: 'مساحة العمل', contextTitle: 'مساحة عمل جاهزة للتوسع.', contextDesc: 'أدر الصلاحيات ونظم الملفات وتابع التغييرات من مكان واحد.', company: 'مساحة عمل مشتركة', location: 'صلاحيات حسب الدور', period: 'ملفات وإشعارات مباشرة', quickActions: 'وصول سريع', manageRecords: 'تصفح الأرشيف', leaveRequests: 'إدارة المستخدمين', reports: 'إدارة الأدوار', signInDesc: 'سجل الدخول إلى مساحة تأجير السيارات.', brandSubtitle: 'إدارة أسطول السيارات بشكل واضح ومترابط.', addEmployee: 'فتح الأرشيف', lock: 'قفل الشاشة', unlock: 'فتح القفل', lockedTitle: 'مساحة العمل مقفلة', lockedDesc: 'أدخل كلمة المرور لاستئناف جلستك.', version: 'Parc Auto · إدارة تأجير آمنة', loginFooter: 'Parc Auto · إدارة الأسطول', loginTitle: 'وكالتك، في مكان واحد.' }
@@ -155,31 +158,65 @@ function initializeInactivityTracking() {
 
 function brandMark() { return `<div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M16 4 6 8.5v7.2c0 6.2 4.3 10.2 10 12.3 5.7-2.1 10-6.1 10-12.3V8.5L16 4Z" fill="currentColor" opacity=".18"/><path d="M16 7 9 10v5.2c0 4.3 2.8 7.3 7 9 4.2-1.7 7-4.7 7-9V10l-7-3Z" stroke="currentColor" stroke-width="1.8"/><path d="m12 16 2.5 2.5L20 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`; }
 function statusLabel(status) { return tr(status === 'active' ? 'active' : status === 'leave' ? 'leave' : 'inactive'); }
-function navigate(page) {
-  if (!state.user) { state.login = true; render(); return; }
-  const required = { vehicles: 'vehicles.view', clients: 'clients.view', contracts: 'contracts.view', fleet: 'fleet.view', employees: 'employees.view', leaves: 'leaves.view', archive: 'archive.view', reports: 'reports.view', roles: 'roles.view', users: 'users.view', settings: 'settings.view' }[page];
-  if (required && !can(required)) { showToast('Votre rôle ne permet pas d’accéder à cet espace.'); return; }
+let activeRouter: Router | null = null;
+let pendingRoutePage = '';
+const routePages = ['dashboard','vehicles','clients','contracts','returns','fleet','maintenance','consumables','coverage','fuel','alerts','audit','employees','leaves','archive','reports','profile','roles','users','settings'];
+function navigate(page, updateUrl = true) {
+  if (!state.user) { pendingRoutePage = page; state.login = true; render(); return; }
+  const required = { dashboard: 'dashboard.view', vehicles: 'vehicles.view', clients: 'clients.view', contracts: 'contracts.view', returns: 'contracts.view', fleet: 'fleet.view', maintenance: 'fleet.view', consumables: 'fleet.view', coverage: 'fleet.view', fuel: 'fleet.view', alerts: 'fleet.view', audit: 'fleet.view', employees: 'employees.view', leaves: 'leaves.view', archive: 'archive.view', reports: 'reports.view', roles: 'roles.view', users: 'users.view', settings: 'settings.view' }[page];
+  if (required && !can(required)) {
+    showToast('Votre rôle ne permet pas d’accéder à cet espace.');
+    if (updateUrl && activeRouter) void activeRouter.navigateByUrl(`/${defaultLandingPage()}`);
+    return;
+  }
+  if (page === state.page && !state.login) return;
   state.page = page; state.login = false; state.mobileOpen = false; render();
-  if (page === 'archive' && !state.archiveLoaded) refreshArchive();
+  if (updateUrl && activeRouter && activeRouter.url !== `/${page}`) void activeRouter.navigateByUrl(`/${page}`);
   if (page === 'employees') loadEmployees();
-  if (['vehicles', 'clients', 'contracts', 'fleet', 'reports', 'dashboard'].includes(page)) loadRentalPage(page);
+  if (['vehicles', 'clients', 'contracts', 'returns', 'fleet', 'maintenance', 'consumables', 'coverage', 'fuel', 'alerts', 'audit', 'reports', 'dashboard'].includes(page)) loadRentalPage(page);
   if (page === 'leaves') loadLeaveRequests();
-  if (page === 'reports') loadReport();
+  if (page === 'settings' && can('fleet.view')) void loadFleetAlertSettings();
   if (page === 'roles') loadRoles();
   if (page === 'users') { loadRoles(); loadUsers(); }
 }
 
 async function loadRentalPage(page = state.page) {
   const sequence = ++state.rentalLoadSequence;
-  state.rentalLoading = true; state.rentalError = false;
+  state.rentalLoading = true; state.rentalError = false; state.rentalAlertsError = false;
   if (state.page === page) render();
   try {
     if (page === 'vehicles') { const result = await apiClient.vehicles(state.rentalQuery, state.rentalStatus); if (sequence !== state.rentalLoadSequence) return; state.vehicles = result; }
     if (page === 'clients') { const result = await apiClient.clients(state.rentalQuery); if (sequence !== state.rentalLoadSequence) return; state.clients = result; }
     if (page === 'contracts') { const result = await apiClient.contracts(state.rentalStatus, state.rentalQuery); if (sequence !== state.rentalLoadSequence) return; state.contracts = result; }
+    if (page === 'returns') { const result = await apiClient.contracts('active', state.rentalQuery); if (sequence !== state.rentalLoadSequence) return; state.contracts = result; }
     if (page === 'fleet') { const [vehicles, records] = await Promise.all([apiClient.vehicles(), apiClient.fleetRecords(state.rentalKind)]); if (sequence !== state.rentalLoadSequence) return; state.vehicles = vehicles; state.fleetRecords = records; }
-    if (page === 'dashboard') { const [summary, alerts] = await Promise.all([apiClient.rentalSummary(), apiClient.rentalAlerts()]); if (sequence !== state.rentalLoadSequence) return; state.rentalSummary = summary; state.rentalAlerts = alerts; }
-    if (page === 'reports') { const [summary, alerts, report] = await Promise.all([apiClient.rentalSummary(), apiClient.rentalAlerts(), apiClient.rentalReport()]); if (sequence !== state.rentalLoadSequence) return; state.rentalSummary = summary; state.rentalAlerts = alerts; state.rentalReport = report; }
+    if (['maintenance','coverage'].includes(page)) { const [vehicles, records] = await Promise.all([apiClient.vehicles(), apiClient.fleetRecords('all')]); if (sequence !== state.rentalLoadSequence) return; state.vehicles = vehicles; state.fleetRecords = records.filter(record => page === 'maintenance' ? record.kind === 'maintenance' : ['insurance','inspection'].includes(record.kind)); }
+    if (page === 'consumables') { const [vehicles, consumables, records] = await Promise.all([apiClient.vehicles(), apiClient.consumables(), apiClient.fleetRecords('consumable')]); if (sequence !== state.rentalLoadSequence) return; state.vehicles = vehicles; state.consumables = consumables; state.fleetRecords = records; }
+    if (page === 'fuel') { const [vehicles, entries, mileage] = await Promise.all([apiClient.vehicles(), apiClient.fuelEntries(), apiClient.fleetRecords('mileage')]); if (sequence !== state.rentalLoadSequence) return; state.vehicles = vehicles; state.fuelEntries = entries; state.mileageRecords = mileage; }
+    if (page === 'alerts') { const [alerts, settings] = await Promise.all([apiClient.rentalAlerts(), apiClient.fleetAlertSettings()]); if (sequence !== state.rentalLoadSequence) return; state.rentalAlerts = alerts; state.alertSettings = settings; }
+    if (page === 'audit') { state.auditLogs = await apiClient.auditLogs(); if (sequence !== state.rentalLoadSequence) return; }
+    if (page === 'dashboard') {
+      const [summaryResult, alertsResult] = await Promise.allSettled([
+        apiClient.rentalSummary(),
+        can('fleet.view') ? apiClient.rentalAlerts() : Promise.resolve([])
+      ]);
+      if (sequence !== state.rentalLoadSequence) return;
+      if (summaryResult.status === 'rejected') throw summaryResult.reason;
+      state.rentalSummary = summaryResult.value;
+      state.rentalAlerts = alertsResult.status === 'fulfilled' ? alertsResult.value : [];
+      state.rentalAlertsError = alertsResult.status === 'rejected';
+    }
+    if (page === 'reports') {
+      const [alertsResult, reportResult] = await Promise.allSettled([
+        can('fleet.view') ? apiClient.rentalAlerts() : Promise.resolve([]),
+        apiClient.rentalReport()
+      ]);
+      if (sequence !== state.rentalLoadSequence) return;
+      if (reportResult.status === 'rejected') throw reportResult.reason;
+      state.rentalAlerts = alertsResult.status === 'fulfilled' ? alertsResult.value : [];
+      state.rentalAlertsError = alertsResult.status === 'rejected';
+      state.rentalReport = reportResult.value;
+    }
   } catch (error) { state.rentalError = true; if (state.page === page) showToast(error.message || 'Impossible de charger les données de flotte.'); }
   finally { if (sequence === state.rentalLoadSequence) { state.rentalLoading = false; if (state.page === page) render(); } }
 }
@@ -187,6 +224,11 @@ async function loadRentalPage(page = state.page) {
 async function loadEmployees() {
   try { state.employees = await apiClient.employees(); if (state.page === 'employees') render(); }
   catch (error) { showToast(error.message); }
+}
+
+async function loadFleetAlertSettings() {
+  try { state.alertSettings = await apiClient.fleetAlertSettings(); if (state.page === 'settings') render(); }
+  catch (error) { showToast(error.message || 'Impossible de charger les seuils d’alerte.'); }
 }
 
 async function restoreSession() {
@@ -200,17 +242,24 @@ async function restoreSession() {
     state.user = await apiClient.me();
     state.profile = { ...state.profile, name: state.user.name, email: state.user.email, phone: state.user.phone || '' };
     state.login = false;
+    state.page = defaultLandingPage();
     state.authReady = true;
     if (!startInactivityTracking()) return;
     render();
     window.dispatchEvent(new CustomEvent('grh-authenticated'));
-    await loadDashboardSummary();
-    await loadRentalPage('dashboard');
+    const requestedPage = pendingRoutePage;
+    pendingRoutePage = '';
+    if (requestedPage) navigate(requestedPage);
+    else if (state.page === 'dashboard' || ['vehicles','clients','contracts','returns','fleet','reports'].includes(state.page)) await loadRentalPage(state.page);
     if (state.user.permissions?.includes('employees.view')) await loadEmployees();
   } catch { stopInactivityTracking(true); apiClient.clearSession(); state.user = null; state.login = true; state.authReady = true; render(); }
 }
 
 function can(permission) { return state.user?.permissions?.includes(permission) ?? false; }
+function defaultLandingPage() {
+  const permissions = { dashboard: 'dashboard.view', vehicles: 'vehicles.view', clients: 'clients.view', contracts: 'contracts.view', fleet: 'fleet.view', reports: 'reports.view', archive: 'archive.view', users: 'users.view', roles: 'roles.view', settings: 'settings.view' };
+  return Object.entries(permissions).find(([, permission]) => can(permission))?.[0] || 'profile';
+}
 
 async function loadRoles() {
   try {
@@ -226,10 +275,7 @@ async function loadUsers() {
   catch (error) { showToast(error.message); }
 }
 
-async function loadDashboardSummary() {
-  try { state.dashboardSummary = await apiClient.dashboardSummary(); if (state.page === 'dashboard') render(); }
-  catch (error) { showToast(error.message); }
-}
+
 
 async function loadLeaveRequests() {
   try { state.leaveRequests = await apiClient.leaves(); if (state.user?.permissions?.includes('employees.view')) await loadEmployees(); if (state.page === 'leaves') render(); }
@@ -241,110 +287,6 @@ async function loadReport() {
   catch (error) { showToast(error.message); }
 }
 
-async function refreshArchive() {
-  try {
-    state.archiveFiles = await loadArchiveFiles(can('archive.create'));
-    state.archiveLoaded = true;
-    state.archiveError = false;
-  } catch (error) {
-    state.archiveLoaded = true;
-    state.archiveError = true;
-  }
-  if (state.page === 'archive') render();
-}
-
-function archiveShareDialog() {
-  const modal = state.archiveShare;
-  if (!modal) return '';
-  const entry = state.archiveFiles.find(file => file.id === modal.entryId);
-  if (!entry) return '';
-  const isArabic = state.lang === 'ar';
-  const shares = modal.loading
-    ? `<p class="archive-share-empty">${isArabic ? 'جارٍ تحميل المشاركات…' : 'Chargement des accès…'}</p>`
-    : modal.shares.length
-      ? modal.shares.map(share => `<div class="archive-share-user"><span class="mail-recipient-avatar">${escapeHtml(share.name.split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase())}</span><span><strong>${escapeHtml(share.name)}</strong><small>${escapeHtml(share.email)}</small></span><button type="button" class="btn btn-secondary" data-archive-stop-share="${share.userId}">${isArabic ? 'إيقاف المشاركة' : 'Arrêter le partage'}</button></div>`).join('')
-      : `<p class="archive-share-empty">${isArabic ? 'هذا العنصر غير مشارك مع أي شخص.' : 'Cet élément n’est partagé avec personne.'}</p>`;
-  return `<div class="archive-share-backdrop" data-archive-share-backdrop><section class="archive-share-dialog" role="dialog" aria-modal="true" aria-label="${isArabic ? 'مشاركة عنصر الأرشيف' : 'Partager un élément de l’archive'}"><header class="archive-share-header"><div><span class="material-icons archive-glyph" aria-hidden="true">${entry.kind === 'folder' ? 'folder_shared' : 'share'}</span><div><h2>${isArabic ? 'مشاركة' : 'Partager'} « ${escapeHtml(entry.name)} »</h2><p>${isArabic ? 'ابحث عن مستخدم لمشاركة هذا العنصر معه.' : 'Recherchez un utilisateur pour lui donner accès à cet élément.'}</p></div></div><button type="button" class="archive-share-close" data-archive-share-close aria-label="${isArabic ? 'إغلاق' : 'Fermer'}"><span class="material-icons">close</span></button></header><div class="archive-share-search"><label for="archive-share-user-search">${isArabic ? 'اسم المستخدم أو البريد الإلكتروني' : 'Nom ou identifiant utilisateur'}</label><input id="archive-share-user-search" type="search" autocomplete="off" placeholder="${isArabic ? 'اكتب حرفين على الأقل' : 'Saisissez au moins deux caractères'}" value="${escapeHtml(modal.query)}"/><div id="archive-share-user-results" class="mail-recipient-results archive-share-results" role="listbox" hidden></div></div><section class="archive-share-list"><h3>${isArabic ? 'لديه حق الوصول' : 'Personnes ayant accès'}</h3>${shares}</section></section></div>`;
-}
-
-async function openArchiveShare(entryId) {
-  archiveShareSearchSequence++;
-  const entry = state.archiveFiles.find(file => file.id === entryId);
-  if (!entry) return;
-  state.archiveShare = { entryId, query: '', matches: [], shares: [], loading: true };
-  render();
-  try {
-    state.archiveShare.shares = await apiClient.archiveShares(entryId);
-  } catch (error) {
-    showToast(error.message || 'Impossible de charger les accès.');
-  } finally {
-    if (state.archiveShare?.entryId === entryId) {
-      state.archiveShare.loading = false;
-      render();
-      document.querySelector('#archive-share-user-search')?.focus();
-    }
-  }
-}
-
-let archiveShareSearchTimer;
-let archiveShareSearchSequence = 0;
-
-function searchArchiveShareUsers(query) {
-  const sequence = ++archiveShareSearchSequence;
-  window.clearTimeout(archiveShareSearchTimer);
-  if (!state.archiveShare) return;
-  state.archiveShare.query = query;
-  state.archiveShare.matches = [];
-  const results = document.querySelector('#archive-share-user-results');
-  if (!results) return;
-  const term = query.trim();
-  if (term.length < 2) {
-    results.hidden = true;
-    results.innerHTML = '';
-    return;
-  }
-  results.hidden = false;
-  results.innerHTML = `<p class="mail-recipient-message">${state.lang === 'ar' ? 'جارٍ البحث عن المستخدمين…' : 'Recherche des utilisateurs…'}</p>`;
-  archiveShareSearchTimer = window.setTimeout(async () => {
-    try {
-      const matches = await apiClient.searchArchiveShareUsers(term);
-      if (sequence !== archiveShareSearchSequence || !state.archiveShare) return;
-      state.archiveShare.matches = matches;
-      results.innerHTML = matches.length ? matches.map(user => `<button type="button" role="option" class="mail-recipient-result" data-archive-share-user="${user.id}"><span class="mail-recipient-avatar">${escapeHtml(user.name.split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase())}</span><span><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(user.email)}</small></span></button>`).join('') : `<p class="mail-recipient-message">${state.lang === 'ar' ? 'لم يتم العثور على مستخدمين.' : 'Aucun utilisateur correspondant.'}</p>`;
-      results.querySelectorAll('[data-archive-share-user]').forEach(button => button.addEventListener('click', async () => {
-        const userId = Number(button.dataset.archiveShareUser);
-        const entryId = state.archiveShare?.entryId;
-        if (!entryId) return;
-        try {
-          await apiClient.shareArchive(entryId, userId);
-          if (state.archiveShare?.entryId !== entryId) return;
-          state.archiveShare.query = '';
-          state.archiveShare.matches = [];
-          state.archiveShare.shares = await apiClient.archiveShares(entryId);
-          if (state.archiveShare?.entryId !== entryId) return;
-          render();
-          document.querySelector('#archive-share-user-search')?.focus();
-          showToast(state.lang === 'ar' ? 'تمت مشاركة العنصر.' : 'Accès accordé.');
-        } catch (error) { showToast(error.message || 'Impossible de partager cet élément.'); }
-      }));
-    } catch (error) {
-      if (sequence === archiveShareSearchSequence) results.innerHTML = `<p class="mail-recipient-message">${escapeHtml(error.message || 'Recherche indisponible.')}</p>`;
-    }
-  }, 250);
-}
-
-async function importArchiveFiles(fileList) {
-  if (!can('archive.create')) return;
-  const files = [...(fileList || [])];
-  if (!files.length) return;
-  try {
-    await Promise.all(files.map(saveArchiveFile));
-    await refreshArchive();
-    showToast(`${files.length} fichier${files.length > 1 ? 's' : ''} ajouté${files.length > 1 ? 's' : ''} à l’archive.`);
-  } catch (error) {
-    showToast(error.message || 'Impossible d’ajouter ces fichiers à l’archive.');
-  }
-}
 function shade(hex, amount) { const value = Number.parseInt(hex.slice(1), 16); const channel = shift => Math.max(0, Math.min(255, ((value >> shift) & 255) + amount)); return `#${[channel(16), channel(8), channel(0)].map(v => v.toString(16).padStart(2, '0')).join('')}`; }
 function applyThemeColors() {
   const root = document.documentElement;
@@ -544,14 +486,21 @@ function sidebar() {
   return `<aside class="sidebar ${state.sidebarCollapsed ? 'collapsed' : ''} ${state.mobileOpen ? 'mobile-open' : ''}" aria-label="${tr('nav')}">
     <div class="sidebar-search">${sideIcon('search')}<input id="nav-search" type="search" placeholder="${state.lang === 'ar' ? 'بحث في القائمة' : 'Rechercher dans le menu'}" aria-label="${state.lang === 'ar' ? 'بحث في القائمة' : 'Rechercher dans le menu'}"/><kbd>/</kbd></div>
     <div class="sidebar-section">
-      <button class="nav-item ${state.page === 'dashboard' ? 'active' : ''}" data-page="dashboard">${sideIcon('dashboard')}<span class="nav-label">${state.lang === 'ar' ? 'لوحة الأسطول' : 'Vue de flotte'}</span></button>
+      ${can('dashboard.view') ? `<button class="nav-item ${state.page === 'dashboard' ? 'active' : ''}" data-page="dashboard">${sideIcon('dashboard')}<span class="nav-label">${state.lang === 'ar' ? 'لوحة الأسطول' : 'Vue de flotte'}</span></button>` : ''}
     </div>
     <div class="sidebar-section"><div class="sidebar-section-label">${state.lang === 'ar' ? 'التأجير' : 'Parc automobile'}</div>
       ${can('vehicles.view') ? `<button class="nav-item ${state.page === 'vehicles' ? 'active' : ''}" data-page="vehicles">${sideIcon('directions_car')}<span class="nav-label">${state.lang === 'ar' ? 'المركبات' : 'Véhicules'}</span></button>` : ''}
       ${can('clients.view') ? `<button class="nav-item ${state.page === 'clients' ? 'active' : ''}" data-page="clients">${sideIcon('group')}<span class="nav-label">${state.lang === 'ar' ? 'العملاء' : 'Clients'}</span></button>` : ''}
       ${can('contracts.view') ? `<button class="nav-item ${state.page === 'contracts' ? 'active' : ''}" data-page="contracts">${sideIcon('description')}<span class="nav-label">${state.lang === 'ar' ? 'عقود الإيجار' : 'Contrats de location'}</span></button>` : ''}
+      ${can('contracts.view') ? `<button class="nav-item ${state.page === 'returns' ? 'active' : ''}" data-page="returns">${sideIcon('assignment_return')}<span class="nav-label">${state.lang === 'ar' ? 'إرجاع المركبات' : 'Retours de véhicules'}</span></button>` : ''}
       ${can('fleet.view') ? `<button class="nav-item ${state.page === 'fleet' ? 'active' : ''}" data-page="fleet">${sideIcon('build_circle')}<span class="nav-label">${state.lang === 'ar' ? 'عمليات الأسطول' : 'Suivi de flotte'}</span></button>` : ''}
+      ${can('fleet.view') ? `<button class="nav-item ${state.page === 'maintenance' ? 'active' : ''}" data-page="maintenance">${sideIcon('handyman')}<span class="nav-label">${state.lang === 'ar' ? 'الصيانة' : 'Maintenance'}</span></button>` : ''}
+      ${can('fleet.view') ? `<button class="nav-item ${state.page === 'consumables' ? 'active' : ''}" data-page="consumables">${sideIcon('settings_suggest')}<span class="nav-label">${state.lang === 'ar' ? 'المستهلكات' : 'Consommables'}</span></button>` : ''}
+      ${can('fleet.view') ? `<button class="nav-item ${state.page === 'coverage' ? 'active' : ''}" data-page="coverage">${sideIcon('verified_user')}<span class="nav-label">${state.lang === 'ar' ? 'التأمين والفحص' : 'Assurance et contrôles'}</span></button>` : ''}
+      ${can('fleet.view') ? `<button class="nav-item ${state.page === 'fuel' ? 'active' : ''}" data-page="fuel">${sideIcon('local_gas_station')}<span class="nav-label">${state.lang === 'ar' ? 'الوقود' : 'Carburant'}</span></button>` : ''}
+      ${can('fleet.view') ? `<button class="nav-item ${state.page === 'alerts' ? 'active' : ''}" data-page="alerts">${sideIcon('notifications_active')}<span class="nav-label">${state.lang === 'ar' ? 'مركز التنبيهات' : 'Centre d’alertes'}</span></button>` : ''}
       ${can('reports.view') ? `<button class="nav-item ${state.page === 'reports' ? 'active' : ''}" data-page="reports">${sideIcon('analytics')}<span class="nav-label">${state.lang === 'ar' ? 'التقارير والتنبيهات' : 'Rapports et alertes'}</span></button>` : ''}
+      ${can('fleet.view') ? `<button class="nav-item ${state.page === 'audit' ? 'active' : ''}" data-page="audit">${sideIcon('history')}<span class="nav-label">${state.lang === 'ar' ? 'سجل التغييرات' : 'Journal des actions'}</span></button>` : ''}
     </div>
     ${can('archive.view') ? `<div class="sidebar-section"><div class="sidebar-section-label">Documents</div><button class="nav-item ${state.page === 'archive' ? 'active' : ''}" data-page="archive">${sideIcon('inventory_2')}<span class="nav-label">Archive</span></button></div>` : ''}
     <div class="sidebar-section"><div class="sidebar-section-label">${state.lang === 'ar' ? 'Paramètres' : 'Paramètres'}</div>
@@ -565,70 +514,167 @@ function sidebar() {
   </aside><div class="mobile-overlay ${state.mobileOpen ? 'visible' : ''}" id="mobile-overlay"></div>`;
 }
 
-function dashboard() {
-  return rentalDashboard();
-  const summary = state.dashboardSummary || { totalUsers: 0, activeUsers: 0, roles: 0, archiveItems: 0 };
-  const today = new Intl.DateTimeFormat(state.lang === 'ar' ? 'ar-DZ' : 'fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
-  return `<main class="main-content"><div class="page-wrap">
-    <div class="breadcrumbs">${icons.home}<span>${tr('home')}</span>${icons.chevron}<span class="current">${tr('dashboard')}</span></div>
-    <div class="page-head"><div><div class="page-kicker">${tr('today')} · ${escapeHtml(today)}</div><h1>${tr('goodMorning')}</h1><p class="page-subtitle">${tr('dashboardDesc')}</p></div><div class="head-actions">${can('archive.view') ? `<button class="btn btn-primary" data-page="archive">${icons.file}${tr('addEmployee')}</button>` : ''}</div></div>
-    <section class="stats-grid" aria-label="${tr('dashboard')}">
-      <article class="stat-card"><div class="stat-top"><div class="stat-icon">${icons.users}</div></div><div class="stat-label">${tr('totalEmployees')}</div><div class="stat-value">${summary.totalUsers}</div><div class="stat-caption">${state.lang === 'ar' ? 'الحسابات المسجلة' : 'Comptes enregistrés'}</div></article>
-      <article class="stat-card"><div class="stat-top"><div class="stat-icon">${icons.check}</div></div><div class="stat-label">${tr('activeEmployees')}</div><div class="stat-value">${summary.activeUsers}</div><div class="stat-caption">${state.lang === 'ar' ? 'لديها صلاحية الدخول' : 'Accès autorisé'}</div></article>
-      <article class="stat-card"><div class="stat-top"><div class="stat-icon">${icons.settings}</div></div><div class="stat-label">${tr('onLeave')}</div><div class="stat-value">${summary.roles}</div><div class="stat-caption">${state.lang === 'ar' ? 'مجموعات الصلاحيات' : 'Groupes d’accès'}</div></article>
-      <article class="stat-card"><div class="stat-top"><div class="stat-icon">${icons.file}</div></div><div class="stat-label">${tr('pending')}</div><div class="stat-value">${summary.archiveItems}</div><div class="stat-caption">${state.lang === 'ar' ? 'ملفات ومجلدات مشتركة' : 'Fichiers et dossiers partagés'}</div></article>
-    </section>
-    <section class="two-col"><article class="panel"><div class="panel-header"><div><div class="panel-title">${tr('activity')}</div><div class="panel-meta">${tr('activityDesc')}</div></div></div><div class="panel-body"><div class="activity-list">
-      <div class="activity-item"><div class="activity-icon">${icons.user}</div><div class="activity-text"><strong>${state.lang === 'ar' ? 'إدارة الحسابات' : 'Comptes et accès'}</strong><span>${state.lang === 'ar' ? 'تُدار الصلاحيات حسب الدور.' : 'Les permissions sont gérées par rôle.'}<span class="activity-time">${state.lang === 'ar' ? 'إعداد مساحة العمل' : 'Configuration de l’espace'}</span></span></div></div>
-      <div class="activity-item"><div class="activity-icon" style="color:var(--accent);background:#E7F7F4">${icons.message}</div><div class="activity-text"><strong>${state.lang === 'ar' ? 'التواصل المباشر' : 'Communication en direct'}</strong><span>${state.lang === 'ar' ? 'الرسائل والإشعارات تظهر فوراً.' : 'Messages et notifications instantanés.'}<span class="activity-time">SignalR</span></span></div></div>
-      <div class="activity-item"><div class="activity-icon" style="color:var(--warning);background:#FFF4E6">${icons.file}</div><div class="activity-text"><strong>${state.lang === 'ar' ? 'أرشيف الملفات' : 'Archive de fichiers'}</strong><span>${state.lang === 'ar' ? 'شارك الملفات داخل مساحة العمل.' : 'Partagez des fichiers dans votre espace.'}<span class="activity-time">SQLite · Redis</span></span></div></div>
-      <div class="activity-item"><div class="activity-icon" style="color:#7C3AED;background:#F2EAFF">${icons.settings}</div><div class="activity-text"><strong>${state.lang === 'ar' ? 'قابل للتخصيص' : 'Prêt à être personnalisé'}</strong><span>${state.lang === 'ar' ? 'أضف وحدات نشاطك لاحقاً.' : 'Ajoutez vos modules métier plus tard.'}<span class="activity-time">Parc Auto</span></span></div></div>
-    </div></div></article>
-    <aside class="context-box"><div class="context-label">${tr('context')}</div><h2>${tr('contextTitle')}</h2><p>${tr('contextDesc')}</p><div class="context-details"><div class="context-detail">${icons.building}<span>${tr('company')}</span></div><div class="context-detail">${icons.home}<span>${tr('location')}</span></div><div class="context-detail">${icons.calendar}<span>${tr('period')}</span></div></div></aside></section>
-    <section class="panel" style="margin-top:18px"><div class="panel-header"><div class="panel-title">${tr('quickActions')}</div></div><div class="panel-body"><div class="quick-links">${can('archive.view') ? `<a href="#" class="quick-link" data-page="archive">${icons.file}<span><strong>${tr('manageRecords')}</strong><span>${summary.archiveItems} ${state.lang === 'ar' ? 'عنصراً' : 'élément(s) partagé(s)'}</span></span>${icons.chevron}</a>` : ''}${can('users.view') ? `<a href="#" class="quick-link" data-page="users">${icons.users}<span><strong>${tr('leaveRequests')}</strong><span>${summary.totalUsers} ${state.lang === 'ar' ? 'حساباً' : 'compte(s)'}</span></span>${icons.chevron}</a>` : ''}${can('roles.view') ? `<a href="#" class="quick-link" data-page="roles">${icons.settings}<span><strong>${tr('reports')}</strong><span>${summary.roles} ${state.lang === 'ar' ? 'دوراً' : 'rôle(s)'}</span></span>${icons.chevron}</a>` : ''}</div></div></section>
-  </div></main>`;
-}
+function dashboard() { return rentalDashboard(); }
 
 function rentalDashboard() {
-  const s = state.rentalSummary || { vehicles: 0, available: 0, rented: 0, clients: 0, activeContracts: 0, pendingContracts: 0, revenueThisMonth: 0, openAlerts: 0 };
-  const money = new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD', maximumFractionDigits: 0 }).format(s.revenueThisMonth || 0);
-  const outstanding = new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD', maximumFractionDigits: 0 }).format(s.outstanding || 0);
-  const operational = Math.max(0, (s.available || 0) + (s.rented || 0));
-  const fleetTotal = Math.max(0, s.vehicles || 0);
-  const availablePercent = fleetTotal ? (s.available || 0) / fleetTotal * 100 : 0;
-  const rentedPercent = fleetTotal ? (s.rented || 0) / fleetTotal * 100 : 0;
-  const maintenancePercent = fleetTotal ? (s.maintenanceVehicles || 0) / fleetTotal * 100 : 0;
-  const inactivePercent = Math.max(0, 100 - availablePercent - rentedPercent - maintenancePercent);
+  const isArabic = state.lang === 'ar';
+  const t = isArabic ? {
+    home: 'الرئيسية', title: 'نظرة عامة على الأسطول', subtitle: 'تابع توفر المركبات والإيجارات والمهام القادمة.', newRental: 'إيجار جديد', retry: 'إعادة المحاولة', loading: 'جارٍ تحميل البيانات…', loadError: 'تعذر تحميل بيانات الأسطول.', alertsLoadError: 'تعذر تحميل تنبيهات الأسطول.', noMetrics: 'لا توجد مؤشرات متاحة لهذا الحساب.', utilization: 'معدل الاستخدام', active: 'عقد نشط', rented: 'مركبة مستأجرة', available: 'المركبات المتاحة', inMaintenance: 'في الصيانة من أصل', vehicles: 'مركبة', returns: 'عمليات الإرجاع', dueToday: 'مستحقة اليوم', overdue: 'متأخرة', collected: 'المدفوع للعقود التي بدأت هذا الشهر', outstanding: 'الرصيد المستحق', availability: 'حالة الأسطول', operational: 'متاحة أو مؤجرة حالياً', seeVehicles: 'عرض المركبات', maintenance: 'في الصيانة', inactive: 'غير نشطة', pending: 'عقد بانتظار التأكيد', returnsTitle: 'عمليات الإرجاع القادمة', returnsDesc: 'المركبات المتوقع إرجاعها خلال 7 أيام', allContracts: 'كل العقود', status: 'الحالة', dueDate: 'موعد الإرجاع', contractClient: 'العقد والعميل', vehicle: 'المركبة', late: 'متأخر', upcoming: 'قادم', noReturns: 'لا توجد مركبات متوقعة خلال الأيام السبعة القادمة.', quick: 'وصول سريع', frequent: 'إجراءات متكررة', createRental: 'إنشاء عقد إيجار', manageVehicles: 'إدارة المركبات', clients: 'ملفات العملاء', fleet: 'الصيانة وسجل المركبات', deadlines: 'تنبيهات الأسطول', viewAll: 'عرض الكل', noneAlerts: 'لا توجد تنبيهات مستحقة.', recent: 'أحدث الإيجارات', recentDesc: 'آخر العقود المسجلة في النظام', contract: 'العقد', client: 'العميل', period: 'فترة الإيجار', paid: 'المدفوع', noRecent: 'لا توجد عقود إيجار مسجلة بعد.', clientsCount: 'عميل مسجل', alertsCount: 'تنبيه خلال 30 يوماً', archive: 'فتح أرشيف الملفات', noActions: 'لا توجد إجراءات سريعة متاحة لهذا الحساب.', errorRetry: 'تعذر تحميل البيانات. حاول مرة أخرى.'
+  } : {
+    home: 'Accueil', title: 'Vue d’ensemble de la flotte', subtitle: 'Suivez les disponibilités, les locations et les prochaines échéances.', newRental: 'Nouvelle location', retry: 'Réessayer', loading: 'Chargement des données…', loadError: 'Les données du parc n’ont pas pu être chargées.', alertsLoadError: 'Les échéances ne sont pas disponibles.', noMetrics: 'Aucun indicateur n’est disponible pour ce compte.', utilization: 'Taux d’utilisation', active: 'contrat actif', rented: 'véhicule loué', available: 'Véhicules disponibles', inMaintenance: 'en entretien sur', vehicles: 'véhicules', returns: 'Retours à gérer', dueToday: 'à rendre aujourd’hui', overdue: 'en retard', collected: 'Payé sur les contrats commencés ce mois', outstanding: 'Solde restant', availability: 'Disponibilité du parc', operational: 'disponibles ou actuellement loués', seeVehicles: 'Voir les véhicules', maintenance: 'En entretien', inactive: 'Inactifs', pending: 'contrat à confirmer', returnsTitle: 'Retours à préparer', returnsDesc: 'Véhicules attendus sous 7 jours', allContracts: 'Tous les contrats', status: 'État', dueDate: 'Retour prévu', contractClient: 'Contrat et client', vehicle: 'Véhicule', late: 'En retard', upcoming: 'À venir', noReturns: 'Aucun retour prévu dans les sept prochains jours.', quick: 'Accès rapide', frequent: 'Actions fréquentes', createRental: 'Créer une location', manageVehicles: 'Gérer les véhicules', clients: 'Fiches clients', fleet: 'Entretien et relevés', deadlines: 'Échéances administratives', viewAll: 'Tout voir', noneAlerts: 'Aucune échéance à traiter.', recent: 'Locations récentes', recentDesc: 'Derniers contrats enregistrés dans le système', contract: 'Contrat', client: 'Client', period: 'Période', paid: 'Déjà payé', noRecent: 'Aucune location enregistrée pour le moment.', clientsCount: 'client(s) enregistré(s)', alertsCount: 'échéance(s) dans les 30 jours', archive: 'Ouvrir l’archive des documents', noActions: 'Aucune action rapide n’est disponible pour ce compte.', errorRetry: 'Impossible de charger les données. Réessayez.'
+  };
+  const s = state.rentalSummary;
+  const loading = state.rentalLoading && !s;
+  const hasData = Boolean(s);
+  const locale = isArabic ? 'ar-DZ' : 'fr-DZ';
+  const number = value => new Intl.NumberFormat(isArabic ? 'ar-DZ' : 'fr-FR').format(value || 0);
+  const currency = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'DZD', maximumFractionDigits: 0 }).format(value || 0);
+  const todayDate = new Date();
+  const localDate = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
+  const today = new Intl.DateTimeFormat(isArabic ? 'ar-DZ' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(todayDate);
+  const values = s || {};
+  const operational = (values.available || 0) + (values.rented || 0);
+  const fleetTotal = values.vehicles || 0;
+  const maintenance = values.maintenanceVehicles || 0;
+  const inactive = Math.max(0, fleetTotal - operational - maintenance);
+  const percent = count => fleetTotal ? Math.min(100, count / fleetTotal * 100) : 0;
   const alerts = state.rentalAlerts || [];
-  const recent = s.recentContracts || [];
-  const upcomingReturns = s.upcomingReturns || [];
-  const today = new Intl.DateTimeFormat(state.lang === 'ar' ? 'ar-DZ' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  const returnCount = (s.returnsToday || 0) + (s.overdueReturns || 0);
-  const returnNote = `${s.returnsToday || 0} à rendre aujourd’hui · ${s.overdueReturns || 0} en retard`;
+  const recent = values.recentContracts || [];
+  const upcomingReturns = values.upcomingReturns || [];
+  const returnCount = (values.returnsToday || 0) + (values.overdueReturns || 0);
+  const metricMarkup = loading
+    ? '<div class="rental-metric-skeleton" aria-hidden="true"><span></span><strong></strong><small></small></div>'.repeat(4)
+    : !hasData ? ''
+    : [
+      ...(can('vehicles.view') ? [rentalMetric(t.utilization, `${number(values.utilizationRate)} %`, `${number(values.rented)} ${t.rented}`)] : []),
+      ...(can('vehicles.view') ? [rentalMetric(t.available, number(values.available), `${number(maintenance)} ${t.inMaintenance} ${number(fleetTotal)} ${t.vehicles}`)] : []),
+      ...(can('contracts.view') ? [rentalMetric(t.returns, number(returnCount), `${number(values.returnsToday)} ${t.dueToday}, ${number(values.overdueReturns)} ${t.overdue}`)] : []),
+      ...(can('contracts.view') ? [rentalMetric(t.collected, currency(values.revenueThisMonth), `${t.outstanding} : ${currency(values.outstanding)}`)] : [])
+    ].join('');
+  const shortcuts = [
+    can('contracts.create') ? `<button class="rental-shortcut" data-create-contract>${icons.plus}<span>${t.createRental}</span>${icons.chevron}</button>` : '',
+    can('vehicles.view') ? rentalShortcut('directions_car', t.manageVehicles, 'vehicles') : '',
+    can('clients.view') ? rentalShortcut('group', t.clients, 'clients') : '',
+    can('fleet.view') ? rentalShortcut('build_circle', t.fleet, 'fleet') : '',
+    can('archive.view') ? rentalShortcut('inventory_2', t.archive, 'archive') : ''
+  ].filter(Boolean).join('');
+  const availabilityPanel = can('vehicles.view') ? `<section class="rental-availability panel"><div class="rental-availability-copy"><div><div class="panel-title">${t.availability}</div><div class="panel-meta">${number(operational)} ${t.operational}</div></div><button class="text-action" data-page="vehicles">${t.seeVehicles} ${icons.chevron}</button></div><div class="rental-fleet-chart-row"><div class="rental-fleet-donut" style="--available:${percent(values.available)}%;--rented:${percent(values.rented)}%;--maintenance:${percent(maintenance)}%;--inactive:${percent(inactive)}%" role="img" aria-label="${number(values.available)} ${t.available}, ${number(values.rented)} ${t.rented}, ${number(maintenance)} ${t.maintenance}, ${number(inactive)} ${t.inactive}"><div><strong>${number(fleetTotal)}</strong><span>${t.vehicles}</span></div></div><div class="rental-availability-legend"><span><i class="available"></i>${number(values.available)} ${t.available.toLowerCase()}</span><span><i class="rented"></i>${number(values.rented)} ${t.rented}</span><span><i class="maintenance"></i>${number(maintenance)} ${t.maintenance.toLowerCase()}</span><span><i class="inactive"></i>${number(inactive)} ${t.inactive.toLowerCase()}</span>${can('contracts.view') ? `<span class="rental-pending">${number(values.pendingContracts)} ${t.pending}</span>` : ''}</div></div></section>` : '';
+  const returnsPanel = can('contracts.view') ? `<article class="panel rental-data-panel"><div class="panel-header"><div><div class="panel-title">${t.returnsTitle}</div><div class="panel-meta">${t.returnsDesc}</div></div><button class="btn btn-secondary btn-compact" data-page="returns">${t.viewAll}</button></div><div class="table-wrap"><table><thead><tr><th>${t.status}</th><th>${t.dueDate}</th><th>${t.contractClient}</th><th>${t.vehicle}</th></tr></thead><tbody>${loading ? `<tr><td colspan="4" class="rental-empty">${t.loading}</td></tr>` : upcomingReturns.length ? upcomingReturns.map(r => `<tr><td><span class="rental-priority ${r.overdue ? 'critical' : 'warning'}">${r.overdue ? t.late : t.upcoming}</span></td><td>${escapeHtml(r.dueOn)}</td><td><strong>${escapeHtml(r.number)}</strong><small class="cell-sub">${escapeHtml(r.clientName)}</small></td><td>${escapeHtml(r.registration)}<small class="cell-sub">${escapeHtml(r.vehicleName)}</small></td></tr>`).join('') : `<tr><td colspan="4" class="rental-empty">${t.noReturns}</td></tr>`}</tbody></table></div></article>` : '';
+  const alertContent = loading ? `<span class="rental-mini-empty">${t.loading}</span>` : state.rentalAlertsError ? `<div class="rental-mini-empty">${t.alertsLoadError}</div><button class="text-action" data-retry-rental>${t.retry}</button>` : alerts.length ? alerts.slice(0, 3).map(a => `<button class="rental-mini-alert" data-page="${can('reports.view') ? 'reports' : 'fleet'}"><span class="rental-priority ${a.severity}">${a.severity === 'critical' ? t.late : t.upcoming}</span><span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.dueOn)} — ${escapeHtml(a.vehicle)}</small></span></button>`).join('') : `<span class="rental-mini-empty">${t.noneAlerts}</span>`;
+  const alertsPanel = can('fleet.view') ? `<div class="rental-mini-alerts"><div class="rental-mini-alerts-heading"><strong>${t.deadlines}</strong>${can('reports.view') ? `<button class="text-action" data-page="reports">${t.viewAll} ${icons.chevron}</button>` : ''}</div>${alertContent}</div>` : '';
+  const recentPanel = can('contracts.view') ? `<section class="panel rental-recent-panel"><div class="panel-header"><div><div class="panel-title">${t.recent}</div><div class="panel-meta">${t.recentDesc}</div></div><button class="text-action" data-page="contracts">${t.allContracts} ${icons.chevron}</button></div><div class="table-wrap"><table><thead><tr><th>${t.contract}</th><th>${t.client}</th><th>${t.vehicle}</th><th>${t.period}</th><th>${t.paid}</th><th>${t.status}</th></tr></thead><tbody>${loading ? `<tr><td colspan="6" class="rental-empty">${t.loading}</td></tr>` : recent.length ? recent.map(c => `<tr><td><strong>${escapeHtml(c.number)}</strong></td><td>${escapeHtml(c.clientName)}</td><td>${escapeHtml(c.registration)}<small class="cell-sub">${escapeHtml(c.vehicleName)}</small></td><td>${escapeHtml(c.startDate)} ${isArabic ? 'إلى' : 'au'} ${escapeHtml(c.endDate)}</td><td>${currency(c.amountPaid)}</td><td><span class="rental-status ${escapeHtml(c.status)}">${rentalStatusLabel(c.status)}</span></td></tr>`).join('') : `<tr><td colspan="6" class="rental-empty">${t.noRecent}</td></tr>`}</tbody></table></div></section>` : '';
   return `<main class="main-content"><div class="page-wrap rental-page">
-    <div class="breadcrumbs">${icons.home}<span>Parc Auto</span>${icons.chevron}<span class="current">${state.lang === 'ar' ? 'لوحة الأسطول' : 'Vue de flotte'}</span></div>
-    <div class="page-head rental-dashboard-heading"><div><div class="page-kicker">${escapeHtml(today)}</div><h1>${state.lang === 'ar' ? 'Vue de flotte' : 'Votre flotte, en un coup d’œil'}</h1><p class="page-subtitle">${state.lang === 'ar' ? 'تابع المركبات والإيجارات والعمليات القادمة.' : 'L’essentiel des locations, retours et disponibilités.'}</p></div><div class="head-actions">${can('contracts.create') ? `<button class="btn btn-primary" id="new-contract-shortcut">${icons.plus}Nouvelle location</button>` : ''}</div></div>
-    ${state.rentalError ? `<div class="rental-state error" role="alert">${state.lang === 'ar' ? 'تعذر تحميل البيانات.' : 'Impossible de charger les données.'} <button class="btn btn-secondary" data-retry-rental>Réessayer</button></div>` : ''}
-    <section class="rental-metrics-strip" aria-label="Indicateurs du parc">
-      ${rentalMetric('Taux d’utilisation',`${Number(s.utilizationRate || 0).toLocaleString(state.lang === 'ar' ? 'ar-DZ' : 'fr-FR')} %`,`${s.activeContracts || 0} contrat(s) actif(s), ${s.rented || 0} véhicule(s) loué(s)`)}
-      ${rentalMetric('Véhicules disponibles',s.available || 0,`${s.maintenanceVehicles || 0} en entretien sur ${s.vehicles || 0} véhicule(s)`)}
-      ${rentalMetric('Retours à gérer',returnCount,returnNote)}
-      ${rentalMetric('Payé sur les locations démarrées ce mois',money,`Solde restant sur les contrats : ${outstanding}`)}
+    <div class="breadcrumbs">${icons.home}<span>${t.home}</span>${icons.chevron}<span class="current">${t.title}</span></div>
+    <div class="page-head rental-dashboard-heading"><div><h1>${t.title}</h1><p class="page-subtitle">${t.subtitle}</p></div><div class="head-actions"><time class="rental-dashboard-date" datetime="${localDate}">${escapeHtml(today)}</time>${can('contracts.create') ? `<button class="btn btn-primary" id="new-contract-shortcut">${icons.plus}${t.newRental}</button>` : ''}</div></div>
+    ${state.rentalError ? `<div class="rental-state error" role="alert"><span>${t.loadError}</span><button class="btn btn-secondary" data-retry-rental>${t.retry}</button></div>` : ''}
+    ${metricMarkup ? `<section class="rental-metrics-strip" aria-label="${t.title}">${metricMarkup}</section>` : !hasData && state.rentalError ? '' : `<div class="rental-state">${t.noMetrics}</div>`}
+    ${loading ? '<section class="rental-availability panel rental-skeleton" aria-hidden="true"><span></span><span></span><span></span></section>' : !hasData ? '' : availabilityPanel}
+    ${!hasData && !loading && !state.rentalError ? `<div class="rental-empty-state" role="status">${t.errorRetry}</div>` : ''}
+    <section class="rental-dashboard-grid rental-dashboard-insights ${can('contracts.view') ? '' : 'single'}">
+      ${returnsPanel}
+      <article class="panel rental-shortcuts"><div class="panel-header"><div><div class="panel-title">${t.quick}</div><div class="panel-meta">${t.frequent}</div></div></div><div class="rental-shortcut-list">${shortcuts || `<span class="rental-mini-empty">${t.noActions}</span>`}</div>${alertsPanel}</article>
     </section>
-    <section class="rental-availability panel"><div class="rental-availability-copy"><div><div class="panel-title">Disponibilité du parc</div><div class="panel-meta">${operational} véhicule(s) disponibles ou actuellement loués</div></div><button class="text-action" data-page="vehicles">Voir les véhicules ${icons.chevron}</button></div><div class="rental-availability-bar" role="img" aria-label="${s.available || 0} disponibles, ${s.rented || 0} loués, ${s.maintenanceVehicles || 0} en entretien, ${Math.max(0, fleetTotal - operational - (s.maintenanceVehicles || 0))} inactifs"><span class="available" style="width:${availablePercent}%"></span><span class="rented" style="width:${rentedPercent}%"></span><span class="maintenance" style="width:${maintenancePercent}%"></span><span class="inactive" style="width:${inactivePercent}%"></span></div><div class="rental-availability-legend"><span><i class="available"></i>${s.available || 0} disponibles</span><span><i class="rented"></i>${s.rented || 0} en location</span><span><i class="maintenance"></i>${s.maintenanceVehicles || 0} en entretien</span><span><i class="inactive"></i>${Math.max(0, fleetTotal - operational - (s.maintenanceVehicles || 0))} inactifs</span><span class="rental-pending">${s.pendingContracts || 0} contrat(s) à confirmer</span></div></section>
-    <section class="rental-dashboard-grid rental-dashboard-insights">
-      <article class="panel rental-data-panel"><div class="panel-header"><div><div class="panel-title">Retours à préparer</div><div class="panel-meta">Véhicules attendus sous 7 jours</div></div><button class="btn btn-secondary btn-compact" data-page="contracts">Tous les contrats</button></div><div class="table-wrap"><table><thead><tr><th>État</th><th>Retour prévu</th><th>Contrat et client</th><th>Véhicule</th></tr></thead><tbody>${state.rentalLoading ? '<tr><td colspan="4" class="rental-empty">Chargement…</td></tr>' : upcomingReturns.length ? upcomingReturns.map(r => `<tr><td><span class="rental-priority ${r.overdue ? 'critical' : 'warning'}">${r.overdue ? 'En retard' : 'À venir'}</span></td><td>${escapeHtml(r.dueOn)}</td><td><strong>${escapeHtml(r.number)}</strong><small class="cell-sub">${escapeHtml(r.clientName)}</small></td><td>${escapeHtml(r.registration)}<small class="cell-sub">${escapeHtml(r.vehicleName)}</small></td></tr>`).join('') : '<tr><td colspan="4" class="rental-empty">Aucun retour attendu sous 7 jours.</td></tr>'}</tbody></table></div></article>
-      <article class="panel rental-shortcuts"><div class="panel-header"><div><div class="panel-title">Accès rapide</div><div class="panel-meta">Actions fréquentes</div></div></div><div class="rental-shortcut-list">${can('contracts.create') ? `<button class="rental-shortcut" data-create-contract>${icons.plus}<span>Créer une location</span>${icons.chevron}</button>` : ''}${rentalShortcut('directions_car','Gérer les véhicules','vehicles')}${rentalShortcut('group','Fiches clients','clients')}${rentalShortcut('build_circle','Entretien et relevés','fleet')}</div><div class="rental-mini-alerts"><div class="rental-mini-alerts-heading"><strong>Échéances administratives</strong><button class="text-action" data-page="reports">Tout voir ${icons.chevron}</button></div>${state.rentalLoading ? '<span class="rental-mini-empty">Chargement…</span>' : alerts.length ? alerts.slice(0,3).map(a => `<button class="rental-mini-alert" data-page="reports"><span class="rental-priority ${a.severity}">${a.severity === 'critical' ? 'Retard' : 'À venir'}</span><span><strong>${escapeHtml(a.title)}</strong><small>${escapeHtml(a.dueOn)} — ${escapeHtml(a.vehicle)}</small></span></button>`).join('') : '<span class="rental-mini-empty">Aucune échéance à traiter.</span>'}</div></article>
-    </section>
-    <section class="panel rental-recent-panel"><div class="panel-header"><div><div class="panel-title">Locations récentes</div><div class="panel-meta">Les derniers contrats enregistrés dans le système</div></div><button class="text-action" data-page="contracts">Tous les contrats ${icons.chevron}</button></div><div class="table-wrap"><table><thead><tr><th>Contrat</th><th>Client</th><th>Véhicule</th><th>Période</th><th>Déjà payé</th><th>État</th></tr></thead><tbody>${state.rentalLoading ? '<tr><td colspan="6" class="rental-empty">Chargement…</td></tr>' : recent.length ? recent.map(c => `<tr><td><strong>${escapeHtml(c.number)}</strong></td><td>${escapeHtml(c.clientName)}</td><td>${escapeHtml(c.registration)}<small class="cell-sub">${escapeHtml(c.vehicleName)}</small></td><td>${escapeHtml(c.startDate)} → ${escapeHtml(c.endDate)}</td><td>${new Intl.NumberFormat('fr-DZ',{style:'currency',currency:'DZD',maximumFractionDigits:0}).format(c.amountPaid || 0)}</td><td><span class="rental-status ${escapeHtml(c.status)}">${rentalStatusLabel(c.status)}</span></td></tr>`).join('') : '<tr><td colspan="6" class="rental-empty">Aucune location enregistrée pour le moment.</td></tr>'}</tbody></table></div></section>
-    <div class="rental-dashboard-foot"><span>${s.clients || 0} client(s) enregistré(s)</span><span>${s.openAlerts || 0} échéance(s) dans les 30 jours</span><button class="text-action" data-page="archive">Ouvrir l’archive des documents ${icons.chevron}</button></div>
+    ${recentPanel}
+    ${s && (can('clients.view') || can('fleet.view')) ? `<div class="rental-dashboard-foot">${can('clients.view') ? `<span>${number(values.clients)} ${t.clientsCount}</span>` : ''}${can('fleet.view') ? `<span>${number(values.openAlerts)} ${t.alertsCount}</span>` : ''}</div>` : ''}
   </div></main>`;
 }
 function rentalStat(icon,label,value,note) { return `<article class="rental-stat"><div class="rental-stat-head"><span>${label}</span><mat-icon class="material-icons" aria-hidden="true">${icon}</mat-icon></div><strong>${escapeHtml(String(value))}</strong><small>${escapeHtml(note)}</small></article>`; }
 function rentalMetric(label,value,note) { return `<div class="rental-metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong><small>${escapeHtml(note)}</small></div>`; }
 function rentalShortcut(icon,label,page) { return `<button class="rental-shortcut" data-page="${page}"><mat-icon class="material-icons" aria-hidden="true">${icon}</mat-icon><span>${label}</span>${icons.chevron}</button>`; }
 
-function rentalStatusLabel(value) { return ({ available:'Disponible', rented:'En location', maintenance:'En entretien', inactive:'Inactif', draft:'Brouillon', active:'En cours', completed:'Terminé', cancelled:'Annulé', scheduled:'Planifié', 'in-progress':'En cours', valid:'Valide' })[value] || value; }
+function rentalReturnsPage() {
+  const isArabic = state.lang === 'ar';
+  const t = isArabic
+    ? { title: 'إرجاع المركبات', desc: 'تابع المركبات المستأجرة وسجل إعادتها إلى الأسطول.', today: 'مستحقة اليوم', overdue: 'متأخرة', soon: 'خلال 7 أيام', search: 'ابحث برقم العقد أو العميل أو المركبة', count: 'عقد نشط', due: 'موعد الإرجاع', contract: 'العقد والعميل', vehicle: 'المركبة', balance: 'الرصيد المستحق', action: 'الإجراء', late: 'متأخر', dueToday: 'اليوم', upcoming: 'قادم', process: 'تسجيل الإرجاع', noReturns: 'لا توجد مركبات مستأجرة حالياً.', loading: 'جارٍ تحميل العقود…', error: 'تعذر تحميل العقود النشطة.', retry: 'إعادة المحاولة', dashboard: 'نظرة عامة على الأسطول' }
+    : { title: 'Retours de véhicules', desc: 'Suivez les véhicules loués et enregistrez leur retour au parc.', today: 'À rendre aujourd’hui', overdue: 'En retard', soon: 'Sous 7 jours', search: 'N° de contrat, client ou immatriculation', count: 'contrat(s) actif(s)', due: 'Retour prévu', contract: 'Contrat et client', vehicle: 'Véhicule', balance: 'Solde restant', action: 'Action', late: 'En retard', dueToday: 'Aujourd’hui', upcoming: 'À venir', process: 'Enregistrer le retour', noReturns: 'Aucun véhicule en location actuellement.', loading: 'Chargement des contrats…', error: 'Les contrats actifs n’ont pas pu être chargés.', retry: 'Réessayer', dashboard: 'Vue d’ensemble de la flotte' };
+  const toDate = value => value ? new Date(`${value}T00:00:00`) : null;
+  const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const todayKey = dateKey(today);
+  const week = new Date(today); week.setDate(week.getDate() + 7);
+  const current = [...state.contracts].filter(contract => contract.status === 'active').sort((a, b) => String(a.endDate).localeCompare(String(b.endDate)));
+  const overdue = current.filter(contract => contract.endDate < todayKey).length;
+  const dueToday = current.filter(contract => contract.endDate === todayKey).length;
+  const dueSoon = current.filter(contract => contract.endDate >= todayKey && contract.endDate <= dateKey(week)).length;
+  const unavailable = state.rentalLoading || state.rentalError;
+  const locale = isArabic ? 'ar-DZ' : 'fr-FR';
+  const formatDate = value => { const date = toDate(value); return date ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(date) : '—'; };
+  const formatMoney = value => new Intl.NumberFormat(isArabic ? 'ar-DZ' : 'fr-DZ', { style: 'currency', currency: 'DZD', maximumFractionDigits: 0 }).format(value || 0);
+  const rows = current.map(contract => {
+    const stateLabel = contract.endDate < todayKey ? t.late : contract.endDate === todayKey ? t.dueToday : t.upcoming;
+    const priority = contract.endDate < todayKey ? 'critical' : contract.endDate === todayKey ? 'warning' : '';
+    return `<tr><td><span class="rental-priority ${priority}">${stateLabel}</span><small class="cell-sub">${formatDate(contract.endDate)}</small></td><td><strong>${escapeHtml(contract.number)}</strong><small class="cell-sub">${escapeHtml(contract.clientName)}</small></td><td><strong>${escapeHtml(contract.registration)}</strong><small class="cell-sub">${escapeHtml(contract.vehicleName)}</small></td><td>${formatMoney(contract.balance)}</td><td>${can('contracts.return') ? `<button class="btn btn-primary btn-compact" data-return-contract="${contract.id}">${t.process}</button>` : '—'}</td></tr>`;
+  }).join('');
+  return `<main class="main-content"><div class="page-wrap rental-page rental-returns-page"><div class="breadcrumbs">${icons.home}<span>${t.dashboard}</span>${icons.chevron}<span class="current">${t.title}</span></div>
+    <div class="page-head"><div><h1>${t.title}</h1><p class="page-subtitle">${t.desc}</p></div><div class="head-actions"><button class="btn btn-secondary" data-page="dashboard">${icons.chevron}${t.dashboard}</button></div></div>
+    ${state.rentalError ? `<div class="rental-state error" role="alert"><span>${t.error}</span><button class="btn btn-secondary" data-retry-rental>${t.retry}</button></div>` : ''}
+    <section class="rental-returns-summary"><article><span>${t.overdue}</span><strong>${unavailable ? '—' : overdue}</strong></article><article><span>${t.today}</span><strong>${unavailable ? '—' : dueToday}</strong></article><article><span>${t.soon}</span><strong>${unavailable ? '—' : dueSoon}</strong></article></section>
+    <section class="panel table-panel rental-table-panel"><div class="table-toolbar"><div class="table-tools"><div class="search-input">${icons.search}<input id="rental-search" type="search" value="${escapeHtml(state.rentalQuery)}" placeholder="${t.search}" aria-label="${t.search}"/></div></div><span class="rental-result-count">${state.rentalLoading ? t.loading : state.rentalError ? t.error : `${current.length} ${t.count}`}</span></div><div class="table-wrap"><table><thead><tr><th>${t.due}</th><th>${t.contract}</th><th>${t.vehicle}</th><th>${t.balance}</th><th>${t.action}</th></tr></thead><tbody>${state.rentalLoading ? `<tr><td colspan="5" class="rental-empty">${t.loading}</td></tr>` : state.rentalError ? `<tr><td colspan="5" class="rental-empty">${t.error}</td></tr>` : rows || `<tr><td colspan="5" class="rental-empty"><mat-icon class="material-icons" aria-hidden="true">assignment_turned_in</mat-icon><strong>${t.noReturns}</strong></td></tr>`}</tbody></table></div></section>
+    ${rentalReturnDialog()}
+  </div></main>`;
+}
+
+function rentalReturnDialog() {
+  if (!state.returnContractId) return '';
+  const contract = state.contracts.find(item => item.id === state.returnContractId);
+  if (!contract) return '';
+  const isArabic = state.lang === 'ar';
+  const t = isArabic
+    ? { title: 'تسجيل إرجاع المركبة', desc: 'تحقق من العداد والتكاليف قبل إغلاق العقد.', mileage: 'عداد المسافة عند الإرجاع', charges: 'رسوم إضافية عند الإرجاع (دج)', payment: 'المبلغ المستلم الآن (دج)', cancel: 'إلغاء', submit: 'تأكيد الإرجاع' }
+    : { title: 'Enregistrer le retour', desc: 'Vérifiez le compteur et les frais avant de clôturer le contrat.', mileage: 'Kilométrage au retour', charges: 'Frais supplémentaires au retour (DZD)', payment: 'Montant encaissé maintenant (DZD)', cancel: 'Annuler', submit: 'Confirmer le retour' };
+  return `<div class="employee-dialog-backdrop" id="rental-return-backdrop"><form class="employee-dialog panel rental-return-dialog" id="rental-return-form" data-contract-id="${contract.id}" aria-labelledby="rental-return-title"><div class="panel-header"><div><div class="panel-title" id="rental-return-title">${t.title} · ${escapeHtml(contract.number)}</div><div class="panel-meta">${escapeHtml(contract.registration)} · ${escapeHtml(contract.clientName)}</div></div><button type="button" class="icon-button" id="close-rental-return" aria-label="${isArabic ? 'إغلاق' : 'Fermer'}">${icons.close}</button></div><div class="panel-body rental-return-fields"><p>${t.desc}</p><label>${t.mileage}<input class="form-control" name="mileageIn" type="number" min="${contract.mileageOut}" value="${contract.mileageOut}" required/></label><label>${t.charges}<input class="form-control" name="extraCharges" type="number" min="0" step="0.01" value="0" required/></label><label>${t.payment}<input class="form-control" name="amountPaid" type="number" min="0" step="0.01" value="0" required/></label><p class="field-hint">${isArabic ? 'الرصيد الحالي' : 'Solde actuel'} : ${new Intl.NumberFormat(isArabic ? 'ar-DZ' : 'fr-DZ', { style: 'currency', currency: 'DZD', maximumFractionDigits: 0 }).format(contract.balance || 0)}</p></div><div class="employee-dialog-actions"><button type="button" class="btn btn-secondary" id="cancel-rental-return">${t.cancel}</button><button type="submit" class="btn btn-primary">${icons.check}${t.submit}</button></div></form></div>`;
+}
+
+function rentalStatusLabel(value) {
+  const labels = state.lang === 'ar'
+    ? { available: 'متاحة', rented: 'مؤجرة', maintenance: 'في الصيانة', inactive: 'غير نشطة', draft: 'مسودة', active: 'قيد الإيجار', completed: 'مكتمل', cancelled: 'ملغى', scheduled: 'مجدول', 'in-progress': 'قيد التنفيذ', valid: 'ساري' }
+    : { available: 'Disponible', rented: 'En location', maintenance: 'En entretien', inactive: 'Inactif', draft: 'Brouillon', active: 'En cours', completed: 'Terminé', cancelled: 'Annulé', scheduled: 'Planifié', 'in-progress': 'En cours', valid: 'Valide' };
+  return labels[value] || value;
+}
+function fleetRecordTable(records, empty) {
+  const rows = records.map(record => `<tr><td><strong>${escapeHtml(record.title)}</strong><small class="cell-sub">${escapeHtml(record.kind)} · ${escapeHtml(record.occurredOn)}</small></td><td>${escapeHtml(record.registration)} · ${escapeHtml(record.vehicleName)}</td><td>${escapeHtml(record.dueOn || '—')}</td><td>${record.mileage == null ? '—' : `${Number(record.mileage).toLocaleString('fr-FR')} km`}</td><td>${record.amount == null ? '—' : money(record.amount)}</td><td><div class="row-actions">${can('fleet.manage') ? `<button class="icon-button" data-rental-edit="record:${record.id}" aria-label="Modifier">${icons.edit}</button><button class="icon-button" data-rental-delete="record:${record.id}" aria-label="Supprimer">${icons.close}</button>` : '—'}</div></td></tr>`).join('');
+  return `<div class="table-wrap"><table><thead><tr><th>Opération</th><th>Véhicule</th><th>Prochaine échéance</th><th>Odomètre</th><th>Coût</th><th>Actions</th></tr></thead><tbody>${state.rentalLoading ? '<tr><td colspan="6" class="rental-empty">Chargement des données…</td></tr>' : rows || `<tr><td colspan="6" class="rental-empty">${empty}</td></tr>`}</tbody></table></div>`;
+}
+function money(value) { return new Intl.NumberFormat(state.lang === 'ar' ? 'ar-DZ' : 'fr-DZ', { style: 'currency', currency: 'DZD', maximumFractionDigits: 0 }).format(Number(value || 0)); }
+function fleetEnhancementPage() {
+  const page = state.page;
+  const isAr = state.lang === 'ar';
+  const copy = {
+    maintenance: ['Maintenance', isAr ? 'Planifiez et suivez les interventions du parc.' : 'Planifiez et suivez les interventions préventives et correctives.'],
+    consumables: ['Consommables', isAr ? 'Suivez l’usure selon le kilométrage et le calendrier.' : 'Suivez les remplacements selon les intervalles kilométriques et calendaires.'],
+    coverage: ['Assurance et contrôles', isAr ? 'Suivez les contrats et les échéances réglementaires.' : 'Suivez les polices et les contrôles techniques à renouveler.'],
+    fuel: ['Carburant et kilométrage', isAr ? 'Enregistrez les pleins et observez la consommation.' : 'Enregistrez les pleins et comparez la consommation entre pleins complets.'],
+    alerts: ['Centre d’alertes', isAr ? 'Priorisez les échéances et les véhicules à vérifier.' : 'Priorisez les échéances et les véhicules à vérifier.'],
+    audit: ['Journal des actions', isAr ? 'Consultez les dernières modifications du parc.' : 'Consultez les dernières modifications apportées au parc.']
+  }[page];
+  const head = `<div class="breadcrumbs">${icons.home}<span>${tr('home')}</span>${icons.chevron}<span class="current">${copy[0]}</span></div><div class="page-head"><div><h1>${copy[0]}</h1><p class="page-subtitle">${copy[1]}</p></div><div class="head-actions"><button class="btn btn-secondary" data-page="fleet">${icons.chevron}Suivi de flotte</button>${page === 'maintenance' ? `<button class="btn btn-primary" data-rental-create="fleet" data-kind-preset="maintenance">${icons.plus}Nouvelle intervention</button>` : ''}${page === 'coverage' ? `<button class="btn btn-primary" data-rental-create="fleet" data-kind-preset="insurance">${icons.plus}Ajouter une police</button><button class="btn btn-secondary" data-rental-create="fleet" data-kind-preset="inspection">Ajouter un contrôle</button>` : ''}${page === 'consumables' ? `<button class="btn btn-primary" data-rental-create="fleet" data-kind-preset="consumable" data-status-preset="completed">${icons.plus}Enregistrer un remplacement</button>` : ''}</div></div>`;
+  if (state.rentalError) return `<main class="main-content"><div class="page-wrap rental-page">${head}<div class="rental-state error" role="alert">Impossible de charger les données. <button class="btn btn-secondary" data-retry-rental>Réessayer</button></div></div></main>`;
+  if (page === 'alerts') {
+    const alerts = state.rentalAlerts.map(alert => `<tr><td><span class="rental-priority ${alert.severity}">${alert.severity === 'critical' ? 'En retard' : 'À surveiller'}</span></td><td>${escapeHtml(alert.dueOn)}</td><td><strong>${escapeHtml(alert.title)}</strong></td><td>${escapeHtml(alert.vehicle)}</td><td>${escapeHtml(alert.kind)}</td></tr>`).join('');
+    const urgent = state.rentalAlerts.filter(alert => alert.severity === 'critical').length;
+    return `<main class="main-content"><div class="page-wrap rental-page">${head}<section class="rental-returns-summary"><article><span>Alertes à traiter</span><strong>${urgent}</strong></article><article><span>À venir</span><strong>${state.rentalAlerts.length - urgent}</strong></article><article><span>Seuils d’échéance</span><strong>${escapeHtml([state.alertSettings?.insuranceExpiryDays,state.alertSettings?.inspectionExpiryDays].filter(Boolean).join(' · ') || '30, 15, 7')} jours</strong></article></section><section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Échéances du parc</div><div class="panel-meta">Permis, assurance, contrôle technique, entretien, consommables et inactivité.</div></div><div class="head-actions"><button class="btn btn-secondary" data-page="settings">${icons.settings}Régler les seuils</button><button class="btn btn-secondary" data-alert-export>${icons.download}Exporter</button></div></div><div class="table-wrap"><table><thead><tr><th>Priorité</th><th>Échéance ou dernier mouvement</th><th>Élément</th><th>Véhicule ou client</th><th>Type</th></tr></thead><tbody>${state.rentalLoading ? '<tr><td colspan="5" class="rental-empty">Chargement des alertes…</td></tr>' : alerts || '<tr><td colspan="5" class="rental-empty">Aucune échéance à signaler.</td></tr>'}</tbody></table></div></section></div></main>`;
+  }
+  if (page === 'coverage') return `<main class="main-content"><div class="page-wrap rental-page">${head}<section class="rental-returns-summary"><article><span>Polices d’assurance</span><strong>${state.fleetRecords.filter(x => x.kind === 'insurance').length}</strong></article><article><span>Contrôles techniques</span><strong>${state.fleetRecords.filter(x => x.kind === 'inspection').length}</strong></article><article><span>Échéances à venir</span><strong>${state.fleetRecords.filter(x => x.dueOn && x.dueOn <= new Date(Date.now()+31*86400000).toISOString().slice(0,10) && x.status !== 'completed').length}</strong></article></section><section class="panel table-panel rental-table-panel">${fleetRecordTable(state.fleetRecords, 'Aucune police ni inspection enregistrée.')}</section></div>${rentalModalView()}</main>`;
+  if (page === 'maintenance') return `<main class="main-content"><div class="page-wrap rental-page">${head}<section class="rental-returns-summary"><article><span>Interventions</span><strong>${state.fleetRecords.length}</strong></article><article><span>À planifier</span><strong>${state.fleetRecords.filter(x => x.status === 'scheduled').length}</strong></article><article><span>Coût suivi</span><strong>${money(state.fleetRecords.reduce((sum, x) => sum + Number(x.amount || 0), 0))}</strong></article></section><section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Historique de maintenance</div><div class="panel-meta">Interventions préventives et correctives du parc.</div></div></div>${fleetRecordTable(state.fleetRecords, 'Aucune intervention enregistrée.')}</section></div>${rentalModalView()}</main>`;
+  if (page === 'consumables') {
+    const due = state.consumables.filter(item => item.status === 'due').length;
+    const configRows = state.consumables.map(item => `<tr><td><strong>${escapeHtml(item.type)}</strong><small class="cell-sub">${escapeHtml(item.registration)} · ${escapeHtml(item.vehicleName)}</small></td><td>${item.intervalKm ? `${Number(item.intervalKm).toLocaleString('fr-FR')} km` : '—'}</td><td>${item.intervalMonths ? `${item.intervalMonths} mois` : '—'}</td><td>${item.lastServicedOn || '—'}</td><td>${item.dueAtMileage ? `${Number(item.dueAtMileage).toLocaleString('fr-FR')} km` : '—'}${item.nextDueOn ? `<small class="cell-sub">${item.nextDueOn}</small>` : ''}</td><td><span class="status status-${item.status === 'due' ? 'leave' : item.status === 'ok' ? 'active' : 'inactive'}">${item.status === 'due' ? 'À remplacer' : item.status === 'ok' ? 'À jour' : 'À renseigner'}</span></td><td>${can('fleet.manage') ? `<button class="icon-button" data-consumable-delete="${item.id}" aria-label="Supprimer la fréquence">${icons.close}</button>` : '—'}</td></tr>`).join('');
+    const vehicleOptions = state.vehicles.map(vehicle => `<option value="${vehicle.id}">${escapeHtml(vehicle.registration)} · ${escapeHtml(vehicle.make)} ${escapeHtml(vehicle.model)}</option>`).join('');
+    return `<main class="main-content"><div class="page-wrap rental-page">${head}<section class="rental-returns-summary"><article><span>Références suivies</span><strong>${state.consumables.length}</strong></article><article><span>Remplacements à prévoir</span><strong>${due}</strong></article><article><span>Historique de remplacement</span><strong>${state.fleetRecords.length}</strong></article></section>${can('fleet.manage') ? `<form class="panel fleet-inline-form" id="consumable-config-form"><div class="panel-header"><div><div class="panel-title">Configurer un intervalle</div><div class="panel-meta">Renseignez un seuil kilométrique, mensuel, ou les deux.</div></div></div><div class="panel-body fleet-form-grid"><label>Véhicule<select class="form-control" name="vehicleId" required>${vehicleOptions}</select></label><label>Consommable<select class="form-control" name="type" required><option value="OilChange">Huile moteur</option><option value="OilFilter">Filtre à huile</option><option value="AirFilter">Filtre à air</option><option value="FuelFilter">Filtre à carburant</option><option value="CabinFilter">Filtre habitacle</option><option value="FrontBrakes">Freins avant</option><option value="RearBrakes">Freins arrière</option><option value="FrontTires">Pneus avant</option><option value="RearTires">Pneus arrière</option><option value="Battery">Batterie</option><option value="Coolant">Liquide de refroidissement</option></select></label><label>Intervalle (km)<input class="form-control" name="intervalKm" type="number" min="0" value="10000"/></label><label>Intervalle (mois)<input class="form-control" name="intervalMonths" type="number" min="0" value="12"/></label><button class="btn btn-primary" type="submit">${icons.check}Enregistrer l’intervalle</button></div></form>` : ''}<section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">État des consommables</div><div class="panel-meta">Les prochaines échéances utilisent le dernier remplacement enregistré.</div></div></div><div class="table-wrap"><table><thead><tr><th>Consommable</th><th>Intervalle km</th><th>Intervalle temps</th><th>Dernier remplacement</th><th>Prochaine échéance</th><th>État</th><th>Actions</th></tr></thead><tbody>${configRows || '<tr><td colspan="7" class="rental-empty">Aucun intervalle configuré. Ajoutez une ligne pour commencer le suivi.</td></tr>'}</tbody></table></div></section><section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Remplacements enregistrés</div><div class="panel-meta">Chaque opération complétée alimente le suivi d’usure.</div></div></div>${fleetRecordTable(state.fleetRecords,'Aucun remplacement enregistré.')}</section></div>${rentalModalView()}</main>`;
+  }
+  if (page === 'fuel') {
+    const liters = state.fuelEntries.reduce((sum, entry) => sum + Number(entry.liters || 0), 0);
+    const cost = state.fuelEntries.reduce((sum, entry) => sum + Number(entry.cost || 0), 0);
+    const consumption = state.fuelEntries.filter(entry => entry.consumptionLitersPer100Km != null);
+    const average = consumption.length ? (consumption.reduce((sum, entry) => sum + Number(entry.consumptionLitersPer100Km), 0) / consumption.length).toFixed(1) : '—';
+    const rows = state.fuelEntries.map(entry => `<tr><td>${escapeHtml(entry.occurredOn)}</td><td><strong>${escapeHtml(entry.registration)}</strong><small class="cell-sub">${escapeHtml(entry.vehicleName)}</small></td><td>${Number(entry.odometer).toLocaleString('fr-FR')} km</td><td>${Number(entry.liters).toLocaleString('fr-FR')} L${entry.isFullTank ? '<small class="cell-sub">Plein complet</small>' : ''}</td><td>${entry.consumptionLitersPer100Km == null ? '—' : `${entry.consumptionLitersPer100Km} L/100 km`}</td><td>${money(entry.cost)}</td><td>${escapeHtml(entry.station || '—')}</td><td>${can('fleet.manage') ? `<div class="row-actions"><button class="icon-button" data-fuel-edit="${entry.id}" aria-label="Modifier le plein">${icons.edit}</button><button class="icon-button" data-fuel-delete="${entry.id}" aria-label="Supprimer le plein">${icons.close}</button></div>` : '—'}</td></tr>`).join('');
+    const vehicleOptions = state.vehicles.map(vehicle => `<option value="${vehicle.id}">${escapeHtml(vehicle.registration)} · ${escapeHtml(vehicle.make)} ${escapeHtml(vehicle.model)}</option>`).join('');
+    const mileageRows = state.mileageRecords.map(record => `<tr><td>${escapeHtml(record.occurredOn)}</td><td><strong>${escapeHtml(record.registration)}</strong><small class="cell-sub">${escapeHtml(record.vehicleName)}</small></td><td>${Number(record.mileage).toLocaleString('fr-FR')} km</td><td>${escapeHtml(record.notes || record.title)}</td><td>${can('fleet.manage') ? `<button class="icon-button" data-rental-delete="record:${record.id}" aria-label="Supprimer le relevé">${icons.close}</button>` : '—'}</td></tr>`).join('');
+    return `<main class="main-content"><div class="page-wrap rental-page">${head}<section class="stats-grid report-metrics">${rentalStat('local_gas_station','Volume enregistré',`${liters.toLocaleString('fr-FR')} L`,'tous véhicules')}${rentalStat('payments','Coût du carburant',money(cost),'tous pleins enregistrés')}${rentalStat('speed','Consommation moyenne',average === '—' ? average : `${average} L/100 km`,'calculée entre pleins complets')}</section>${can('fleet.manage') ? `<form class="panel fleet-inline-form" id="fuel-entry-form"><input type="hidden" name="entryId" value=""/><div class="panel-header"><div><div class="panel-title">Enregistrer un plein</div><div class="panel-meta">Le kilométrage du plein met aussi à jour l’odomètre du véhicule.</div></div></div><div class="panel-body fleet-form-grid"><label>Véhicule<select class="form-control" name="vehicleId" required>${vehicleOptions}</select></label><label>Date<input class="form-control" name="occurredOn" type="date" value="${new Date().toISOString().slice(0,10)}" required/></label><label>Odomètre (km)<input class="form-control" name="odometer" type="number" min="0" required/></label><label>Litres<input class="form-control" name="liters" type="number" min="0.01" step="0.01" required/></label><label>Coût (DZD)<input class="form-control" name="cost" type="number" min="0" step="0.01" required/></label><label>Station<input class="form-control" name="station" maxlength="120"/></label><label class="fleet-check-field"><input name="isFullTank" type="checkbox"/> Plein complet</label><button class="btn btn-primary" type="submit">${icons.plus}Enregistrer le plein</button></div></form>` : ''}<section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Historique du carburant</div><div class="panel-meta">La consommation est calculée uniquement entre deux pleins complets.</div></div><span class="rental-result-count">${state.fuelEntries.length} plein(s)</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Véhicule</th><th>Odomètre</th><th>Volume</th><th>Consommation</th><th>Coût</th><th>Station</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="rental-empty">Aucun plein enregistré.</td></tr>'}</tbody></table></div></section>${can('fleet.manage') ? `<form class="panel fleet-inline-form" id="mileage-entry-form"><div class="panel-header"><div><div class="panel-title">Relevé manuel du kilométrage</div><div class="panel-meta">Un relevé plus récent met à jour automatiquement l’odomètre central.</div></div></div><div class="panel-body fleet-form-grid"><label>Véhicule<select class="form-control" name="vehicleId" required>${vehicleOptions}</select></label><label>Date<input class="form-control" name="occurredOn" type="date" value="${new Date().toISOString().slice(0,10)}" required/></label><label>Odomètre (km)<input class="form-control" name="mileage" type="number" min="0" required/></label><label>Note<input class="form-control" name="title" value="Relevé manuel" maxlength="120" required/></label><button class="btn btn-primary" type="submit">${icons.check}Enregistrer le relevé</button></div></form>` : ''}<section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Historique du kilométrage</div><div class="panel-meta">Relevés manuels et odomètre synchronisé.</div></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Véhicule</th><th>Odomètre</th><th>Note</th><th></th></tr></thead><tbody>${mileageRows || '<tr><td colspan="5" class="rental-empty">Aucun relevé manuel.</td></tr>'}</tbody></table></div></section></div></main>`;
+  }
+  const logs = state.auditLogs.map(log => `<tr><td>${new Intl.DateTimeFormat('fr-DZ',{dateStyle:'medium',timeStyle:'short'}).format(new Date(log.occurredAt))}</td><td>${escapeHtml(log.userName)}</td><td>${escapeHtml(log.action)}</td><td>${escapeHtml(log.entityType)}</td><td>${escapeHtml(log.entityId)}</td><td><details><summary>Voir</summary><pre>${escapeHtml([log.beforeJson,log.afterJson].filter(Boolean).join('\n→\n'))}</pre></details></td></tr>`).join('');
+  return `<main class="main-content"><div class="page-wrap rental-page">${head}<section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Activité récente</div><div class="panel-meta">Les 500 dernières opérations liées au parc automobile.</div></div><span class="rental-result-count">${state.auditLogs.length} action(s)</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Élément</th><th>Identifiant</th><th>Détails</th></tr></thead><tbody>${logs || '<tr><td colspan="6" class="rental-empty">Aucune modification enregistrée.</td></tr>'}</tbody></table></div></section></div></main>`;
+}
 function rentalPage() {
   const key = state.page;
   const titles = { vehicles:['Véhicules','Gérez les caractéristiques, tarifs et disponibilité du parc.'], clients:['Clients','Conservez les coordonnées et les informations de permis.'], contracts:['Contrats de location','Préparez les départs, suivez les paiements et enregistrez les retours.'], fleet:['Suivi de flotte','Historique des kilomètres, entretien, assurances et contrôles.'], reports:['Rapports et alertes','Suivez les échéances administratives et les opérations à traiter.'] };
@@ -636,49 +682,60 @@ function rentalPage() {
   const [title,desc] = titles[key];
   const rows = key === 'vehicles' ? state.vehicles.map(v => `<tr><td><strong>${escapeHtml(v.registration)}</strong><small class="cell-sub">${escapeHtml(v.make)} ${escapeHtml(v.model)} · ${v.year}</small></td><td>${escapeHtml(v.category)}</td><td>${v.mileage.toLocaleString('fr-FR')} km</td><td>${new Intl.NumberFormat('fr-DZ',{style:'currency',currency:'DZD',maximumFractionDigits:0}).format(v.dailyRate)} / jour</td><td><span class="rental-status ${v.status}">${rentalStatusLabel(v.status)}</span></td><td>${rentalRowActions(v.id,'vehicle')}</td></tr>`).join('')
     : key === 'clients' ? state.clients.map(c => `<tr><td><strong>${escapeHtml(c.name)}</strong><small class="cell-sub">${escapeHtml(c.email || c.phone)}</small></td><td>${escapeHtml(c.phone)}</td><td>${escapeHtml(c.driverLicenseNumber || '—')}</td><td>${escapeHtml(c.driverLicenseExpiresOn || '—')}</td><td>${c.rentalCount}</td><td>${rentalRowActions(c.id,'client')}</td></tr>`).join('')
-    : key === 'contracts' ? state.contracts.map(c => `<tr><td><strong>${escapeHtml(c.number)}</strong><small class="cell-sub">${escapeHtml(c.startDate)} → ${escapeHtml(c.endDate)}</small></td><td>${escapeHtml(c.clientName)}</td><td>${escapeHtml(c.vehicleName)} · ${escapeHtml(c.registration)}</td><td>${new Intl.NumberFormat('fr-DZ',{style:'currency',currency:'DZD',maximumFractionDigits:0}).format(c.balance)}</td><td><span class="rental-status ${c.status}">${rentalStatusLabel(c.status)}</span></td><td>${c.status === 'active' ? `<button class="btn btn-secondary btn-compact" data-return-contract="${c.id}">Enregistrer le retour</button>` : rentalRowActions(c.id,'contract')}</td></tr>`).join('')
+    : key === 'contracts' ? state.contracts.map(c => `<tr><td><strong>${escapeHtml(c.number)}</strong><small class="cell-sub">${escapeHtml(c.startDate)} → ${escapeHtml(c.endDate)}</small></td><td>${escapeHtml(c.clientName)}</td><td>${escapeHtml(c.vehicleName)} · ${escapeHtml(c.registration)}</td><td>${new Intl.NumberFormat('fr-DZ',{style:'currency',currency:'DZD',maximumFractionDigits:0}).format(c.balance)}</td><td><span class="rental-status ${c.status}">${rentalStatusLabel(c.status)}</span></td><td>${c.status === 'active' && can('contracts.return') ? `<button class="btn btn-secondary btn-compact" data-return-contract="${c.id}">Enregistrer le retour</button>` : rentalRowActions(c.id,'contract')}</td></tr>`).join('')
     : state.fleetRecords.map(r => `<tr><td><strong>${escapeHtml(r.title)}</strong><small class="cell-sub">${escapeHtml(r.kind)} · ${escapeHtml(r.occurredOn)}</small></td><td>${escapeHtml(r.vehicleName)} · ${escapeHtml(r.registration)}</td><td>${escapeHtml(r.dueOn || '—')}</td><td>${r.mileage == null ? '—' : `${r.mileage.toLocaleString('fr-FR')} km`}</td><td>${r.amount == null ? '—' : new Intl.NumberFormat('fr-DZ',{style:'currency',currency:'DZD',maximumFractionDigits:0}).format(r.amount)}</td><td>${rentalRowActions(r.id,'record')}</td></tr>`).join('');
   const headers = key === 'vehicles' ? ['Véhicule','Catégorie','Kilométrage','Tarif','Disponibilité',''] : key === 'clients' ? ['Client','Téléphone','Permis','Expire le','Locations',''] : key === 'contracts' ? ['Contrat','Client','Véhicule','Solde','État',''] : ['Opération','Véhicule','Prochaine échéance','Kilométrage','Coût',''];
   const dataPresent = rows.length > 0;
+  const vehicleCards = key === 'vehicles' ? state.vehicles.map(v => { const photo = v.thumbnailData || v.ThumbnailData || v.imageData || v.ImageData; return `<article class="vehicle-card"><div class="vehicle-card-media">${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(`${v.make} ${v.model}`)} · ${escapeHtml(v.registration)}" loading="lazy"/>` : `<div class="vehicle-card-placeholder"><mat-icon class="material-icons" aria-hidden="true">directions_car</mat-icon><span>Photo à ajouter</span></div>`}<span class="rental-status ${escapeHtml(v.status)}">${rentalStatusLabel(v.status)}</span></div><div class="vehicle-card-body"><div class="vehicle-card-heading"><div><h2>${escapeHtml(v.make)} ${escapeHtml(v.model)}</h2><span>${escapeHtml(v.registration)} · ${v.year}</span></div>${rentalRowActions(v.id,'vehicle')}</div><div class="vehicle-card-specs"><span>${escapeHtml(v.category)}</span><span>${escapeHtml(v.fuel)}</span><span>${v.mileage.toLocaleString('fr-FR')} km</span></div><div class="vehicle-card-footer"><span>Tarif journalier</span><strong>${new Intl.NumberFormat('fr-DZ',{style:'currency',currency:'DZD',maximumFractionDigits:0}).format(v.dailyRate)}</strong></div></div></article>`; }).join('') : '';
   const search = key !== 'fleet' ? `<div class="search-input">${icons.search}<input id="rental-search" type="search" value="${escapeHtml(state.rentalQuery)}" placeholder="${key === 'vehicles' ? 'Immatriculation, marque ou modèle' : key === 'clients' ? 'Nom, téléphone ou permis' : key === 'contracts' ? 'N° contrat, client ou immatriculation' : 'Rechercher'}" aria-label="Rechercher"/></div>` : `<select class="filter-select" id="fleet-kind"><option value="all">Tous les types</option>${['maintenance','consumable','insurance','inspection','mileage'].map(k=>`<option value="${k}" ${state.rentalKind===k?'selected':''}>${({maintenance:'Entretien',consumable:'Consommable',insurance:'Assurance',inspection:'Contrôle technique',mileage:'Kilométrage'})[k]}</option>`).join('')}</select>`;
   const filter = key === 'vehicles' || key === 'contracts' ? `<select class="filter-select" id="rental-status"><option value="all">Tous les états</option>${(key==='vehicles'?['available','rented','maintenance','inactive']:['draft','active','completed','cancelled']).map(s=>`<option value="${s}" ${state.rentalStatus===s?'selected':''}>${rentalStatusLabel(s)}</option>`).join('')}</select>` : '';
   const createPermission = { vehicles:'vehicles.create', clients:'clients.create', contracts:'contracts.create', fleet:'fleet.manage' }[key];
   const createLabel = { vehicles:'Ajouter un véhicule', clients:'Ajouter un client', contracts:'Nouveau contrat', fleet:'Nouvelle opération' }[key];
   return `<main class="main-content"><div class="page-wrap rental-page"><div class="breadcrumbs">${icons.home}<span>Parc Auto</span>${icons.chevron}<span class="current">${escapeHtml(title)}</span></div>
     <div class="page-head"><div><h1>${escapeHtml(title)}</h1><p class="page-subtitle">${escapeHtml(desc)}</p></div><div class="head-actions">${key==='vehicles'||key==='clients'||key==='contracts'?`<button class="btn btn-secondary" data-rental-export>${icons.download}Exporter CSV</button>`:''}${can(createPermission)?`<button class="btn btn-primary" data-rental-create="${key}">${icons.plus}${createLabel}</button>`:''}</div></div>
-    <section class="panel table-panel rental-table-panel"><div class="table-toolbar"><div class="table-tools">${search}${filter}</div><span class="rental-result-count">${state.rentalLoading?'Chargement…':`${key==='vehicles'?state.vehicles.length:key==='clients'?state.clients.length:key==='contracts'?state.contracts.length:state.fleetRecords.length} résultat(s)`}</span></div>
-      <div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${state.rentalLoading?`<tr><td colspan="${headers.length}" class="rental-empty">Chargement des données…</td></tr>`:!dataPresent?`<tr><td colspan="${headers.length}" class="rental-empty"><mat-icon class="material-icons" aria-hidden="true">${key==='vehicles'?'directions_car':key==='clients'?'group':key==='contracts'?'description':'build_circle'}</mat-icon><strong>${key==='vehicles'?'Aucun véhicule pour le moment':key==='clients'?'Aucun client enregistré':key==='contracts'?'Aucun contrat trouvé':'Aucune opération enregistrée'}</strong><span>Ajoutez une fiche pour commencer à suivre votre activité.</span></td></tr>`:rows}</tbody></table></div></section>
-    ${state.rentalModal? rentalModalView():''}</div></main>`;
+    <section class="panel table-panel rental-table-panel"><div class="table-toolbar"><div class="table-tools">${search}${filter}</div>${key==='vehicles'?`<div class="vehicle-view-toggle" role="group" aria-label="Affichage des véhicules"><button type="button" class="btn btn-secondary btn-compact" data-vehicle-view="table" aria-pressed="${state.vehicleView==='table'}">Liste</button><button type="button" class="btn btn-secondary btn-compact" data-vehicle-view="grid" aria-pressed="${state.vehicleView==='grid'}">${icons.grid}Cartes</button></div>`:''}<span class="rental-result-count">${state.rentalLoading?'Chargement…':`${key==='vehicles'?state.vehicles.length:key==='clients'?state.clients.length:key==='contracts'?state.contracts.length:state.fleetRecords.length} résultat(s)`}</span></div>
+      ${key==='vehicles'?`<div class="vehicle-card-grid" ${state.vehicleView==='grid'?'':'hidden'}>${state.rentalLoading?'<div class="vehicle-grid-empty">Chargement des véhicules…</div>':!dataPresent?`<div class="vehicle-grid-empty"><mat-icon class="material-icons" aria-hidden="true">directions_car</mat-icon><strong>Aucun véhicule pour le moment</strong><span>Ajoutez une fiche pour commencer à suivre votre parc.</span></div>`:vehicleCards}</div>`:''}<div class="table-wrap" ${key==='vehicles'&&state.vehicleView==='grid'?'hidden':''}><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${state.rentalLoading?`<tr><td colspan="${headers.length}" class="rental-empty">Chargement des données…</td></tr>`:!dataPresent?`<tr><td colspan="${headers.length}" class="rental-empty"><mat-icon class="material-icons" aria-hidden="true">${key==='vehicles'?'directions_car':key==='clients'?'group':key==='contracts'?'description':'build_circle'}</mat-icon><strong>${key==='vehicles'?'Aucun véhicule pour le moment':key==='clients'?'Aucun client enregistré':key==='contracts'?'Aucun contrat trouvé':'Aucune opération enregistrée'}</strong><span>Ajoutez une fiche pour commencer à suivre votre activité.</span></td></tr>`:rows}</tbody></table></div></section>
+    ${state.rentalModal? rentalModalView():''}${state.returnContractId ? rentalReturnDialog() : ''}</div></main>`;
 }
-function rentalRowActions(id,kind) { const edit = {vehicle:'vehicles.edit',client:'clients.edit',contract:'contracts.edit',record:'fleet.manage'}[kind], remove = {vehicle:'vehicles.delete',client:'clients.delete',contract:'contracts.delete',record:'fleet.manage'}[kind]; return `<div class="row-actions">${can(edit)?`<button class="icon-button" data-rental-edit="${kind}:${id}" aria-label="Modifier">${icons.edit}</button>`:''}${can(remove)?`<button class="icon-button" data-rental-delete="${kind}:${id}" aria-label="Supprimer">${icons.close}</button>`:''}</div>`; }
+function rentalRowActions(id,kind) { const edit = {vehicle:'vehicles.edit',client:'clients.edit',contract:'contracts.edit',record:'fleet.manage'}[kind], remove = {vehicle:'vehicles.delete',client:'clients.delete',contract:'contracts.delete',record:'fleet.manage'}[kind]; const contract = kind === 'contract' ? state.contracts.find(item => item.id === id) : null; return `<div class="row-actions">${can(edit)?`<button class="icon-button" data-rental-edit="${kind}:${id}" aria-label="Modifier">${icons.edit}</button>`:''}${contract?.status === 'draft' && can('contracts.edit') ? `<button class="btn btn-ghost" data-contract-cancel="${id}">Annuler</button>` : ''}${can(remove)?`<button class="icon-button" data-rental-delete="${kind}:${id}" aria-label="Supprimer">${icons.close}</button>`:''}</div>`; }
 
 function rentalAlertsPage(titleInfo) {
-  const report = state.rentalReport || { paymentsThisMonth: 0, outstanding: 0, completedContracts: 0, unpaidContracts: 0, topClients: [], vehicleActivity: [], outstandingContracts: [] };
-  const money = value => new Intl.NumberFormat('fr-DZ',{style:'currency',currency:'DZD',maximumFractionDigits:0}).format(value || 0);
-  const alerts = state.rentalAlerts.map(a=>`<tr><td><span class="rental-priority ${a.severity}">${a.severity==='critical'?'À traiter':'À venir'}</span></td><td>${escapeHtml(a.dueOn)}</td><td>${escapeHtml(a.title)}</td><td>${escapeHtml(a.vehicle)}</td><td>${escapeHtml(a.kind)}</td></tr>`).join('');
-  const clients = report.topClients.map(c=>`<tr><td>${escapeHtml(c.clientName)}</td><td>${c.contracts}</td><td>${money(c.paid)}</td><td>${money(c.outstanding)}</td></tr>`).join('');
-  const vehicles = report.vehicleActivity.map(v=>`<tr><td><strong>${escapeHtml(v.registration)}</strong><small class="cell-sub">${escapeHtml(v.vehicleName)}</small></td><td>${v.contracts}</td><td>${money(v.paid)}</td><td>${money(v.outstanding)}</td></tr>`).join('');
-  const unpaid = report.outstandingContracts.map(c=>`<tr><td>${escapeHtml(c.number)}</td><td>${escapeHtml(c.clientName)}</td><td>${escapeHtml(c.registration)}</td><td>${escapeHtml(c.endDate)}</td><td>${money(c.balance)}</td></tr>`).join('');
-  return `<main class="main-content"><div class="page-wrap rental-page"><div class="breadcrumbs">${icons.home}<span>Parc Auto</span>${icons.chevron}<span class="current">${escapeHtml(titleInfo[0])}</span></div><div class="page-head"><div><h1>${escapeHtml(titleInfo[0])}</h1><p class="page-subtitle">${escapeHtml(titleInfo[1])}</p></div><button class="btn btn-secondary" data-rental-export-alerts>${icons.download}Exporter les alertes</button></div>
-    <section class="rental-stats">${rentalStat('payments','Paiements du mois',money(report.paymentsThisMonth),'encaissé sur les contrats')}${rentalStat('request_quote','Soldes à recevoir',money(report.outstanding),'sur les contrats ouverts')}${rentalStat('task_alt','Contrats terminés',report.completedContracts,'retours enregistrés')}${rentalStat('schedule','Contrats avec solde',report.unpaidContracts,'à suivre')}</section>
-    ${state.rentalError?`<div class="rental-state error" role="alert">Impossible de charger les rapports. <button class="btn btn-secondary" data-retry-rental>Réessayer</button></div>`:''}
-    <section class="rental-dashboard-grid"><article class="panel rental-data-panel"><div class="panel-header"><div><div class="panel-title">Activité par client</div><div class="panel-meta">Contrats et montants enregistrés</div></div></div><div class="table-wrap"><table><thead><tr><th>Client</th><th>Contrats</th><th>Payé</th><th>Solde</th></tr></thead><tbody>${state.rentalLoading?'<tr><td colspan="4" class="rental-empty">Chargement…</td></tr>':clients||'<tr><td colspan="4" class="rental-empty">Aucune location enregistrée.</td></tr>'}</tbody></table></div></article>
-      <article class="panel rental-data-panel"><div class="panel-header"><div><div class="panel-title">Activité des véhicules</div><div class="panel-meta">Utilisation et encaissements par immatriculation</div></div></div><div class="table-wrap"><table><thead><tr><th>Véhicule</th><th>Contrats</th><th>Payé</th><th>Solde</th></tr></thead><tbody>${state.rentalLoading?'<tr><td colspan="4" class="rental-empty">Chargement…</td></tr>':vehicles||'<tr><td colspan="4" class="rental-empty">Aucune activité de location.</td></tr>'}</tbody></table></div></article></section>
-    <section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Contrats à solder</div><div class="panel-meta">Les soldes sont calculés avec le tarif journalier, les jours et les frais enregistrés.</div></div></div><div class="table-wrap"><table><thead><tr><th>Contrat</th><th>Client</th><th>Véhicule</th><th>Échéance</th><th>Solde</th></tr></thead><tbody>${state.rentalLoading?'<tr><td colspan="5" class="rental-empty">Chargement…</td></tr>':unpaid||'<tr><td colspan="5" class="rental-empty">Aucun solde à recevoir.</td></tr>'}</tbody></table></div></section>
-    <section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Alertes de flotte</div><div class="panel-meta">Permis, assurances, entretiens, consommables et contrôles à échéance sous 30 jours.</div></div></div><div class="table-wrap"><table><thead><tr><th>Priorité</th><th>Échéance</th><th>Élément</th><th>Véhicule / client</th><th>Type</th></tr></thead><tbody>${state.rentalLoading?'<tr><td colspan="5" class="rental-empty">Chargement…</td></tr>':alerts||'<tr><td colspan="5" class="rental-empty">Aucune échéance dans les 30 prochains jours.</td></tr>'}</tbody></table></div></section>
+  const report = state.rentalReport;
+  const money = value => new Intl.NumberFormat('fr-DZ', { style: 'currency', currency: 'DZD', maximumFractionDigits: 0 }).format(value || 0);
+  const clients = report?.topClients?.map(client => `<tr><td>${escapeHtml(client.clientName)}</td><td>${client.contracts}</td><td>${money(client.paid)}</td><td>${money(client.outstanding)}</td></tr>`).join('') || '';
+  const vehicles = report?.vehicleActivity?.map(vehicle => `<tr><td><strong>${escapeHtml(vehicle.registration)}</strong><small class="cell-sub">${escapeHtml(vehicle.vehicleName)}</small></td><td>${vehicle.contracts}</td><td>${money(vehicle.paid)}</td><td>${money(vehicle.outstanding)}</td></tr>`).join('') || '';
+  const unpaid = report?.outstandingContracts?.map(contract => `<tr><td><strong>${escapeHtml(contract.number)}</strong></td><td>${escapeHtml(contract.clientName)}</td><td>${escapeHtml(contract.registration)}</td><td>${escapeHtml(contract.endDate)}</td><td>${money(contract.balance)}</td></tr>`).join('') || '';
+  const alerts = state.rentalAlerts.map(alert => `<tr><td><span class="rental-priority ${alert.severity}">${alert.severity === 'critical' ? 'À traiter' : 'À venir'}</span></td><td>${escapeHtml(alert.dueOn)}</td><td><strong>${escapeHtml(alert.title)}</strong></td><td>${escapeHtml(alert.vehicle)}</td><td>${escapeHtml(alert.kind)}</td></tr>`).join('');
+  const tableBody = (content, colspan, empty, alertTable = false) => state.rentalLoading
+    ? `<tr><td colspan="${colspan}" class="rental-empty">Chargement des données…</td></tr>`
+    : state.rentalError || (alertTable && state.rentalAlertsError)
+      ? `<tr><td colspan="${colspan}" class="rental-empty">Données indisponibles. Réessayez.</td></tr>`
+      : content || `<tr><td colspan="${colspan}" class="rental-empty">${empty}</td></tr>`;
+  const metricValue = value => report ? value : '—';
+  return `<main class="main-content"><div class="page-wrap rental-page rental-report-page"><div class="breadcrumbs">${icons.home}<span>Parc Auto</span>${icons.chevron}<span class="current">${escapeHtml(titleInfo[0])}</span></div>
+    <div class="page-head"><div><h1>${escapeHtml(titleInfo[0])}</h1><p class="page-subtitle">${escapeHtml(titleInfo[1])}</p></div><div class="head-actions"><button class="btn btn-secondary" data-rental-export-alerts>${icons.download}Exporter les alertes</button><button class="btn btn-secondary" data-cost-export>${icons.download}Exporter les coûts</button></div></div>
+    <section class="rental-stats" aria-label="Synthèse des locations">${rentalStat('payments','Paiements du mois',metricValue(report ? money(report.paymentsThisMonth) : ''),'encaissé sur les contrats')}${rentalStat('request_quote','Soldes à recevoir',metricValue(report ? money(report.outstanding) : ''),'sur les contrats ouverts')}${rentalStat('task_alt','Contrats terminés',metricValue(report?.completedContracts),'retours enregistrés')}${rentalStat('schedule','Contrats avec solde',metricValue(report?.unpaidContracts),'à suivre')}</section>
+    ${state.rentalError ? `<div class="rental-state error" role="alert"><span>Impossible de charger les rapports.</span><button class="btn btn-secondary" data-retry-rental>Réessayer</button></div>` : ''}
+    <section class="panel table-panel rental-table-panel rental-report-alerts"><div class="panel-header"><div><div class="panel-title">Alertes de flotte</div><div class="panel-meta">Permis, assurances, entretiens, consommables et contrôles selon les seuils configurés.</div></div><span class="rental-result-count">${state.rentalLoading ? 'Chargement…' : `${state.rentalAlerts.length} alerte(s)`}</span></div><div class="table-wrap"><table><thead><tr><th>Priorité</th><th>Échéance</th><th>Élément</th><th>Véhicule ou client</th><th>Type</th></tr></thead><tbody>${tableBody(alerts, 5, 'Aucune échéance selon les seuils configurés.', true)}</tbody></table></div></section>
+    <section class="panel table-panel rental-table-panel rental-report-outstanding"><div class="panel-header"><div><div class="panel-title">Contrats à solder</div><div class="panel-meta">Le solde tient compte du tarif journalier, de la durée et des frais enregistrés.</div></div></div><div class="table-wrap"><table><thead><tr><th>Contrat</th><th>Client</th><th>Véhicule</th><th>Échéance</th><th>Solde</th></tr></thead><tbody>${tableBody(unpaid, 5, 'Aucun solde à recevoir.')}</tbody></table></div></section>
+    <section class="rental-dashboard-grid rental-report-grid"><article class="panel rental-data-panel"><div class="panel-header"><div><div class="panel-title">Activité par client</div><div class="panel-meta">Contrats et montants enregistrés</div></div></div><div class="table-wrap"><table><thead><tr><th>Client</th><th>Contrats</th><th>Payé</th><th>Solde</th></tr></thead><tbody>${tableBody(clients, 4, 'Aucune location enregistrée.')}</tbody></table></div></article>
+      <article class="panel rental-data-panel"><div class="panel-header"><div><div class="panel-title">Activité des véhicules</div><div class="panel-meta">Utilisation et encaissements par immatriculation</div></div></div><div class="table-wrap"><table><thead><tr><th>Véhicule</th><th>Contrats</th><th>Payé</th><th>Solde</th></tr></thead><tbody>${tableBody(vehicles, 4, 'Aucune activité de location.')}</tbody></table></div></article></section>
+    <section class="panel table-panel rental-table-panel"><div class="panel-header"><div><div class="panel-title">Coût total et rentabilité par véhicule</div><div class="panel-meta">Coût total de possession = prix d’achat + entretien + consommables + assurance + carburant. L’utilisation couvre les 365 derniers jours.</div></div><span class="rental-result-count">Coût flotte · ${money(report?.fleetTotalCost)}</span></div><div class="table-wrap"><table><thead><tr><th>Véhicule</th><th>Utilisation</th><th>Achat</th><th>Entretien</th><th>Consommables</th><th>Assurance</th><th>Carburant</th><th>Coût total</th><th>Recettes encaissées</th><th>Net</th></tr></thead><tbody>${tableBody((report?.vehicleCosts || []).map(item => `<tr><td><strong>${escapeHtml(item.registration)}</strong><small class="cell-sub">${escapeHtml(item.vehicleName)}</small></td><td>${item.utilizationRate}%</td><td>${money(item.purchasePrice)}</td><td>${money(item.maintenanceCost)}</td><td>${money(item.consumableCost)}</td><td>${money(item.insuranceCost)}</td><td>${money(item.fuelCost)}</td><td>${money(item.totalCost)}</td><td>${money(item.revenue)}</td><td>${money(item.net)}</td></tr>`).join(''), 10, 'Aucun coût de véhicule enregistré.')}</tbody></table></div></section>
   </div></main>`;
 }
 
 function rentalModalView() {
+  if (!state.rentalModal) return '';
   const {kind}=state.rentalModal; const item=state.rentalModal.item||{}; const editing=Boolean(item.id); const field=(label,name,type='text',value='',required=false,extra='')=>`<label>${label}<input class="form-control" name="${name}" type="${type}" value="${escapeHtml(String(value??''))}" ${required?'required':''} ${extra}/></label>`;
+  if (kind === 'vehicles') return '';
   const select=(label,name,options,value)=>`<label>${label}<select class="form-control" name="${name}">${options.map(([v,l])=>`<option value="${v}" ${v===value?'selected':''}>${l}</option>`).join('')}</select></label>`;
   let content='';
-  if(kind==='vehicles') content=`${field('Immatriculation','registration','text',item.registration,true)}${field('Marque','make','text',item.make,true)}${field('Modèle','model','text',item.model,true)}${field('Année','year','number',item.year||new Date().getFullYear(),true,'min="1950" max="2200"')}${field('Catégorie','category','text',item.category||'Berline')}${select('Carburant','fuel',[['Essence','Essence'],['Diesel','Diesel'],['Hybride','Hybride'],['Électrique','Électrique']],item.fuel||'Diesel')}${select('Transmission','transmission',[['Manuelle','Manuelle'],['Automatique','Automatique']],item.transmission||'Manuelle')}${field('Couleur','color','text',item.color||'')}${field('Places','seats','number',item.seats||5,true,'min="1" max="100"')}${field('Tarif journalier (DZD)','dailyRate','number',item.dailyRate||0,true,'min="0" step="0.01"')}${field('Prix d’achat (DZD)','purchasePrice','number',item.purchasePrice||0,false,'min="0" step="0.01"')}${field('Kilométrage','mileage','number',item.mileage||0,true,'min="0"')}${select('Disponibilité','status',[['available','Disponible'],['maintenance','En entretien'],['inactive','Inactif']],item.status||'available')}<label class="rental-field-wide">Notes<textarea class="form-control" name="notes">${escapeHtml(item.notes||'')}</textarea></label>`;
   if(kind==='clients') content=`${field('Nom complet','name','text',item.name,true)}${field('E-mail','email','email',item.email)}${field('Téléphone','phone','tel',item.phone,true)}${field('Adresse','address','text',item.address)}${field('Pièce d’identité','nationalId','text',item.nationalId)}${field('N° de permis','driverLicenseNumber','text',item.driverLicenseNumber)}${field('Expiration du permis','driverLicenseExpiresOn','date',item.driverLicenseExpiresOn)}<label class="rental-field-wide">Notes<textarea class="form-control" name="notes">${escapeHtml(item.notes||'')}</textarea></label>`;
   if(kind==='contracts') content=`${select('Client','clientId',state.clients.map(c=>[String(c.id),c.name]),String(item.clientId||state.clients[0]?.id||''))}${select('Véhicule','vehicleId',state.vehicles.filter(v=>v.status==='available'||v.id===item.vehicleId).map(v=>[String(v.id),`${v.registration} · ${v.make} ${v.model}`]),String(item.vehicleId||state.vehicles.find(v=>v.status==='available')?.id||''))}${field('Début','startDate','date',item.startDate||new Date().toISOString().slice(0,10),true)}${field('Fin prévue','endDate','date',item.endDate||new Date().toISOString().slice(0,10),true)}${field('Kilométrage départ','mileageOut','number',item.mileageOut||0,true,'min="0"')}${field('Tarif journalier (DZD)','dailyRate','number',item.dailyRate??state.vehicles.find(v=>v.id===item.vehicleId)?.dailyRate??0,true,'min="0" step="0.01"')}${field('Frais (DZD)','charges','number',item.charges||0,false,'min="0" step="0.01"')}${field('Caution (DZD)','deposit','number',item.deposit||0,false,'min="0" step="0.01"')}${field('Montant payé (DZD)','amountPaid','number',item.amountPaid||0,false,'min="0" step="0.01"')}${select('Paiement','paymentMethod',[['cash','Espèces'],['card','Carte'],['transfer','Virement'],['cheque','Chèque']],item.paymentMethod||'cash')}${select('État','status',[['draft','Brouillon'],['active','Confirmer la location']],item.status||'draft')}<label class="rental-field-wide">Notes<textarea class="form-control" name="notes">${escapeHtml(item.notes||'')}</textarea></label>`;
-  if(kind==='fleet') content=`${select('Véhicule','vehicleId',state.vehicles.map(v=>[String(v.id),`${v.registration} · ${v.make} ${v.model}`]),String(item.vehicleId||state.vehicles[0]?.id||''))}${select('Type','kind',[['maintenance','Entretien'],['consumable','Consommable'],['insurance','Assurance'],['inspection','Contrôle technique'],['mileage','Kilométrage']],item.kind||'maintenance')}${field('Objet','title','text',item.title,true)}${field('Date','occurredOn','date',item.occurredOn||new Date().toISOString().slice(0,10),true)}${field('Prochaine échéance','dueOn','date',item.dueOn)}${field('Kilométrage','mileage','number',item.mileage||'')}${field('Coût (DZD)','amount','number',item.amount||'')}${field('Prestataire','provider','text',item.provider)}${field('Référence / police','reference','text',item.reference)}${select('État','status',[['scheduled','Planifié'],['in-progress','En cours'],['completed','Terminé'],['valid','Valide']],item.status||'scheduled')}<label class="rental-field-wide">Notes<textarea class="form-control" name="notes">${escapeHtml(item.notes||'')}</textarea></label>`;
+  const fleetTitle = item.kind === 'consumable' ? select('Consommable','title',[['OilChange','Huile moteur'],['OilFilter','Filtre à huile'],['AirFilter','Filtre à air'],['FuelFilter','Filtre à carburant'],['CabinFilter','Filtre habitacle'],['FrontBrakes','Freins avant'],['RearBrakes','Freins arrière'],['FrontTires','Pneus avant'],['RearTires','Pneus arrière'],['Battery','Batterie']],item.title||'OilChange') : field('Objet','title','text',item.title,true);
+  if(kind==='fleet') content=`${select('Véhicule','vehicleId',state.vehicles.map(v=>[String(v.id),`${v.registration} · ${v.make} ${v.model}`]),String(item.vehicleId||state.vehicles[0]?.id||''))}${select('Type','kind',[['maintenance','Entretien'],['consumable','Consommable'],['insurance','Assurance'],['inspection','Contrôle technique'],['mileage','Kilométrage']],item.kind||'maintenance')}${fleetTitle}${field('Date','occurredOn','date',item.occurredOn||new Date().toISOString().slice(0,10),true)}${field('Prochaine échéance','dueOn','date',item.dueOn)}${field('Kilométrage','mileage','number',item.mileage||'')}${field('Coût (DZD)','amount','number',item.amount||'')}${field('Prestataire','provider','text',item.provider)}${field('Référence / police','reference','text',item.reference)}${select('État','status',[['scheduled','Planifié'],['in-progress','En cours'],['completed','Terminé'],['valid','Valide']],item.status||'scheduled')}<label class="rental-field-wide">Notes<textarea class="form-control" name="notes">${escapeHtml(item.notes||'')}</textarea></label>`;
   const title={vehicles:'Véhicule',clients:'Client',contracts:'Contrat de location',fleet:'Opération de flotte'}[kind];
-  return `<div class="employee-dialog-backdrop" id="rental-modal-backdrop"><form class="employee-dialog panel rental-dialog" id="rental-form" data-kind="${kind}" data-id="${item.id||''}"><div class="panel-header"><div><div class="panel-title">${editing?'Modifier':'Créer'} · ${title.toLowerCase()}</div><div class="panel-meta">Les modifications sont enregistrées dans la base de données.</div></div><button type="button" class="icon-button" id="close-rental-modal" aria-label="Fermer">${icons.close}</button></div><div class="panel-body rental-form-grid">${content}</div><div class="employee-dialog-actions"><button type="button" class="btn btn-secondary" id="cancel-rental-modal">Annuler</button><button type="submit" class="btn btn-primary">${icons.check}Enregistrer</button></div></form></div>`;
+  return `<div class="employee-dialog-backdrop" id="rental-modal-backdrop"><form class="employee-dialog panel rental-dialog ${kind==='vehicles'?'rental-vehicle-dialog':''}" id="rental-form" data-kind="${kind}" data-id="${item.id||''}"><div class="panel-header rental-dialog-header"><div><div class="panel-title">${editing?'Modifier':'Ajouter'} · ${title.toLowerCase()}</div><div class="panel-meta">${kind==='vehicles'?'Complétez les informations essentielles, puis ajoutez une photo pour reconnaître votre véhicule.':'Les modifications sont enregistrées dans la base de données.'}</div></div><button type="button" class="icon-button" id="close-rental-modal" aria-label="Fermer">${icons.close}</button></div><div class="panel-body rental-form-grid ${kind==='vehicles'?'rental-vehicle-form-grid':''}">${content}</div><div class="employee-dialog-actions rental-dialog-actions"><button type="button" class="btn btn-secondary" id="cancel-rental-modal">Annuler</button><button type="submit" class="btn btn-primary">${icons.check}${editing?'Enregistrer les modifications':'Ajouter le véhicule'}</button></div></form></div>`;
 }
 
 function employeeDialog(employee = {}) {
@@ -732,6 +789,8 @@ function themeSettingsPage() {
       <div class="theme-color-field"><label for="secondary-color">${isArabic ? 'اللون الثانوي' : 'Couleur secondaire'}</label><p>${isArabic ? 'لون الإبراز والعناصر secondaires.' : 'Utilisée pour les accents et les indicateurs secondaires.'}</p><input id="secondary-color" type="color" value="${state.secondaryColor}" aria-label="${isArabic ? 'اللون الثانوي' : 'Couleur secondaire'}"/></div>
     </div><div class="theme-preview" aria-live="polite"><div class="theme-preview-toolbar"><strong>Parc Auto</strong><span>${isArabic ? 'لوحة التحكم' : 'Tableau de bord'}</span><span>${isArabic ? 'المستخدم' : 'Profil'}</span></div><div class="theme-preview-body">${isArabic ? 'معاينة اللون الثانوي' : 'Aperçu du'} <strong>${isArabic ? '' : 'couleur secondaire'}</strong></div></div>
     <button type="button" class="btn btn-secondary theme-reset" id="reset-theme">${isArabic ? 'استعادة الألوان الافتراضية' : 'Rétablir les couleurs par défaut'}</button></section>
+    <section class="panel fleet-alert-settings"><div class="panel-header"><div><div class="panel-title">Seuils des alertes de flotte</div><div class="panel-meta">Choisissez les délais d’avertissement et le seuil d’inactivité du véhicule.</div></div></div>${can('fleet.manage') ? `<form id="fleet-alert-settings-form" class="panel-body fleet-form-grid"><label>Permis (jours avant)<input class="form-control" name="licenseExpiryDays" value="${escapeHtml(state.alertSettings?.licenseExpiryDays || '30,15,7')}" placeholder="30,15,7" required/></label><label>Assurance (jours avant)<input class="form-control" name="insuranceExpiryDays" value="${escapeHtml(state.alertSettings?.insuranceExpiryDays || '30,15,7')}" placeholder="30,15,7" required/></label><label>Contrôle technique (jours avant)<input class="form-control" name="inspectionExpiryDays" value="${escapeHtml(state.alertSettings?.inspectionExpiryDays || '30,15,7')}" placeholder="30,15,7" required/></label><label>Maintenance (jours avant)<input class="form-control" name="maintenanceNotifyDaysBefore" type="number" min="0" max="365" value="${state.alertSettings?.maintenanceNotifyDaysBefore ?? 30}" required/></label><label>Consommable (km avant)<input class="form-control" name="consumableNotifyKmBefore" type="number" min="0" value="${state.alertSettings?.consumableNotifyKmBefore ?? 500}" required/></label><label>Consommable (jours avant)<input class="form-control" name="consumableNotifyDaysBefore" type="number" min="0" max="365" value="${state.alertSettings?.consumableNotifyDaysBefore ?? 30}" required/></label><label>Inactivité (jours)<input class="form-control" name="inactivityDays" type="number" min="1" max="365" value="${state.alertSettings?.inactivityDays ?? 30}" required/></label><button class="btn btn-primary" type="submit">${icons.check}Enregistrer les seuils</button></form>` : '<div class="panel-body">Vous pouvez consulter les alertes, mais seul un gestionnaire de flotte peut modifier leurs seuils.</div>'}</section>
+    ${can('fleet.view') ? `<section class="panel table-panel"><div class="panel-header"><div><div class="panel-title">Journal des actions</div><div class="panel-meta">Consultez les modifications récentes du parc.</div></div><button class="btn btn-secondary" data-page="audit">Ouvrir le journal</button></div></section>` : ''}
   </div></main>`;
 }
 
@@ -797,7 +856,7 @@ function bindMaterialToolbar() {
       else state.sidebarCollapsed = !state.sidebarCollapsed;
       render();
     } else if (action === 'home') {
-      navigate('dashboard');
+      navigate(defaultLandingPage());
     } else if (action === 'mail') {
       void openLocalMail();
     } else if (action === 'language') {
@@ -808,7 +867,7 @@ function bindMaterialToolbar() {
     } else if (action === 'lock') {
       lockSession();
     } else if (action === 'logout') {
-      stopInactivityTracking(true); window.dispatchEvent(new CustomEvent('grh-logout')); void apiClient.logout().catch(() => {}); apiClient.clearSession(); state.user = null; state.archiveFiles = []; state.archiveLoaded = false; state.page = 'dashboard'; state.locked = false; state.login = true; state.authReady = true; render();
+      stopInactivityTracking(true); window.dispatchEvent(new CustomEvent('grh-logout')); void apiClient.logout().catch(() => {}); apiClient.clearSession(); state.user = null; state.archiveFiles = []; state.archiveLoaded = false; state.page = 'dashboard'; state.locked = false; state.login = true; state.authReady = true; render(); void activeRouter?.navigateByUrl('/login');
     } else if (action === 'messages' || action === 'notifications') {
       if (action === 'messages') void openMessages();
       else showToast(state.lang === 'ar' ? 'سيتم عرض الإشعارات المباشرة هنا.' : 'Les notifications en direct apparaîtront ici.');
@@ -835,18 +894,29 @@ function bindMaterialToolbar() {
   window.addEventListener('templateapp-file-shared', event => {
     const name = event.detail?.name || '';
     showToast(state.lang === 'ar' ? `تمت مشاركة الملف: ${name}` : `Fichier partagé : ${name}`);
-    if (state.page === 'archive') refreshArchive();
-    loadDashboardSummary();
   });
-  window.addEventListener('templateapp-archive-changed', () => {
-    if (state.page === 'archive') refreshArchive();
-    loadDashboardSummary();
-  });
+  window.addEventListener('templateapp-archive-changed', () => window.dispatchEvent(new CustomEvent('grh-archive-reload')));
   window.addEventListener('templateapp-connection-error', () => showToast(state.lang === 'ar' ? 'الاتصال المباشر غير متاح. تحقق من تشغيل الخادم.' : 'Connexion temps réel indisponible. Vérifiez que le serveur est démarré.'));
 }
 
 function bindEvents() {
+  document.querySelectorAll('[data-vehicle-panel]').forEach(button => button.addEventListener('click', () => {
+    const editor = button.closest('.vehicle-editor');
+    editor.dataset.vehicleView = button.dataset.vehiclePanel;
+    editor.querySelectorAll('[data-vehicle-panel]').forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
+  }));
   document.querySelector('#back-to-app')?.remove();
+  document.querySelectorAll('[data-vehicle-view]').forEach(button => button.addEventListener('click', () => {
+    state.vehicleView = button.dataset.vehicleView;
+    localStorage.setItem('template-app-vehicle-view', state.vehicleView);
+    render();
+  }));
+  document.querySelector('#fleet-alert-settings-form')?.addEventListener('submit', async event => {
+    event.preventDefault(); const form = event.currentTarget; const value = Object.fromEntries(new FormData(form).entries());
+    for (const key of ['maintenanceNotifyDaysBefore','consumableNotifyKmBefore','consumableNotifyDaysBefore','inactivityDays']) value[key] = Number(value[key]);
+    try { state.alertSettings = await apiClient.saveFleetAlertSettings(value); showToast('Seuils d’alerte enregistrés.'); }
+    catch (error) { showToast(error.message || 'Impossible d’enregistrer les seuils.'); }
+  });
   const openRentalModal = async (kind, item = null) => {
     try {
       if (kind === 'contracts' || kind === 'fleet') {
@@ -858,9 +928,60 @@ function bindEvents() {
       document.querySelector('#rental-form input, #rental-form select')?.focus();
     } catch (error) { showToast(error.message || 'Impossible de préparer le formulaire.'); }
   };
-  document.querySelector('#new-contract-shortcut')?.addEventListener('click', () => { state.page = 'contracts'; void openRentalModal('contracts'); });
-  document.querySelector('[data-create-contract]')?.addEventListener('click', () => { state.page = 'contracts'; void openRentalModal('contracts'); });
-  document.querySelectorAll('[data-rental-create]').forEach(button => button.addEventListener('click', () => void openRentalModal(button.dataset.rentalCreate)));
+  document.querySelector('#new-contract-shortcut')?.addEventListener('click', () => { navigate('contracts'); void openRentalModal('contracts'); });
+  document.querySelector('[data-create-contract]')?.addEventListener('click', () => { navigate('contracts'); void openRentalModal('contracts'); });
+  document.querySelectorAll('[data-rental-create]').forEach(button => button.addEventListener('click', () => void openRentalModal(button.dataset.rentalCreate, button.dataset.kindPreset ? { kind: button.dataset.kindPreset, status: button.dataset.statusPreset } : null)));
+  document.querySelectorAll('[data-contract-cancel]').forEach(button => button.addEventListener('click', async () => {
+    const id = Number(button.dataset.contractCancel);
+    if (!await showConfirmDialog('Annuler ce brouillon de contrat ?', { title: 'Confirmer l’annulation', confirmLabel: 'Annuler le contrat' })) return;
+    try { await apiClient.cancelContract(id); await loadRentalPage(); showToast('Contrat annulé. Le véhicule est de nouveau disponible.'); }
+    catch (error) { showToast(error.message || 'Impossible d’annuler ce contrat.'); }
+  }));
+  document.querySelectorAll('[data-consumable-delete]').forEach(button => button.addEventListener('click', async () => {
+    const id = Number(button.dataset.consumableDelete);
+    if (!await showConfirmDialog('Supprimer cette fréquence de remplacement ?', { title: 'Confirmer la suppression', confirmLabel: 'Supprimer' })) return;
+    try { await apiClient.deleteConsumableConfig(id); await loadRentalPage(); showToast('Fréquence supprimée.'); }
+    catch (error) { showToast(error.message || 'Impossible de supprimer cette fréquence.'); }
+  }));
+  document.querySelector('#consumable-config-form')?.addEventListener('submit', async event => {
+    event.preventDefault(); const value = Object.fromEntries(new FormData(event.currentTarget).entries()); value.vehicleId = Number(value.vehicleId); value.intervalKm = Number(value.intervalKm || 0); value.intervalMonths = Number(value.intervalMonths || 0);
+    try { await apiClient.saveConsumableConfig(value); await loadRentalPage(); showToast('Intervalle enregistré.'); }
+    catch (error) { showToast(error.message || 'Impossible d’enregistrer cet intervalle.'); }
+  });
+  document.querySelector('#fuel-entry-form')?.addEventListener('submit', async event => {
+    event.preventDefault(); const form = event.currentTarget; const value = Object.fromEntries(new FormData(form).entries()); value.vehicleId = Number(value.vehicleId); value.odometer = Number(value.odometer); value.liters = Number(value.liters); value.cost = Number(value.cost); value.isFullTank = form.elements.isFullTank.checked; value.notes = '';
+    const submit = form.querySelector('[type="submit"]'); submit.disabled = true;
+    try { await apiClient.saveFuelEntry(value, value.entryId ? Number(value.entryId) : undefined); await loadRentalPage(); showToast(value.entryId ? 'Plein mis à jour.' : 'Plein enregistré. La consommation sera calculée au prochain plein complet.'); }
+    catch (error) { submit.disabled = false; showToast(error.message || 'Impossible d’enregistrer ce plein.'); }
+  });
+  document.querySelectorAll('[data-fuel-edit]').forEach(button => button.addEventListener('click', () => {
+    const entry = state.fuelEntries.find(item => item.id === Number(button.dataset.fuelEdit));
+    const form = document.querySelector('#fuel-entry-form');
+    if (!entry || !form) return;
+    form.elements.entryId.value = entry.id;
+    form.elements.vehicleId.value = entry.vehicleId;
+    form.elements.occurredOn.value = entry.occurredOn;
+    form.elements.odometer.value = entry.odometer;
+    form.elements.liters.value = entry.liters;
+    form.elements.cost.value = entry.cost;
+    form.elements.station.value = entry.station || '';
+    form.elements.isFullTank.checked = Boolean(entry.isFullTank);
+    form.querySelector('.panel-title').textContent = 'Modifier le plein';
+    form.querySelector('[type="submit"]').innerHTML = `${icons.check}Enregistrer les modifications`;
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }));
+  document.querySelector('#mileage-entry-form')?.addEventListener('submit', async event => {
+    event.preventDefault(); const value = Object.fromEntries(new FormData(event.currentTarget).entries());
+    value.vehicleId = Number(value.vehicleId); value.mileage = Number(value.mileage); value.kind = 'mileage'; value.dueOn = null; value.amount = null; value.status = 'completed'; value.provider = ''; value.reference = ''; value.notes = '';
+    try { await apiClient.saveFleetRecord(value); await loadRentalPage(); showToast('Kilométrage enregistré.'); }
+    catch (error) { showToast(error.message || 'Impossible d’enregistrer ce relevé.'); }
+  });
+  document.querySelectorAll('[data-fuel-delete]').forEach(button => button.addEventListener('click', async () => {
+    if (!await showConfirmDialog('Supprimer cet enregistrement de carburant ?', { title: 'Confirmer la suppression', confirmLabel: 'Supprimer' })) return;
+    try { await apiClient.deleteFuelEntry(Number(button.dataset.fuelDelete)); await loadRentalPage(); showToast('Plein supprimé.'); }
+    catch (error) { showToast(error.message || 'Impossible de supprimer ce plein.'); }
+  }));
+  document.querySelector('[data-alert-export]')?.addEventListener('click', () => downloadCsv('alertes-parc.csv', [['Priorité','Échéance','Élément','Véhicule / client','Type'], ...state.rentalAlerts.map(a=>[a.severity,a.dueOn,a.title,a.vehicle,a.kind])]));
   document.querySelectorAll('[data-rental-edit]').forEach(button => button.addEventListener('click', () => {
     const [kind, rawId] = button.dataset.rentalEdit.split(':'); const id = Number(rawId);
     const modalKind = ({ vehicle: 'vehicles', client: 'clients', contract: 'contracts', record: 'fleet' })[kind];
@@ -875,28 +996,45 @@ function bindEvents() {
     try { if (kind === 'vehicle') await apiClient.deleteVehicle(id); else if (kind === 'client') await apiClient.deleteClient(id); else if (kind === 'contract') await apiClient.deleteContract(id); else await apiClient.deleteFleetRecord(id); await loadRentalPage(); showToast('Suppression effectuée.'); }
     catch (error) { showToast(error.message || 'La suppression a échoué.'); }
   }));
-  document.querySelectorAll('[data-return-contract]').forEach(button => button.addEventListener('click', async () => {
-    const contract = state.contracts.find(item => item.id === Number(button.dataset.returnContract)); if (!contract) return;
-    const mileage = await showPromptDialog(`Kilométrage actuel du véhicule ${contract.registration}`, { title: 'Enregistrer le retour', placeholder: 'Kilométrage', confirmLabel: 'Continuer' });
-    if (mileage === null) return;
-    const parsedMileage = Number(mileage); if (!Number.isSafeInteger(parsedMileage) || parsedMileage < contract.mileageOut) { showToast('Le kilométrage doit être supérieur ou égal au départ.'); return; }
-    const chargeText = await showPromptDialog('Frais supplémentaires (DZD), zéro si aucun.', { title: 'Frais de retour', value: '0', confirmLabel: 'Enregistrer le retour' });
-    if (chargeText === null) return;
-    const paidText = await showPromptDialog('Paiement reçu à la restitution (DZD), zéro si aucun.', { title: 'Règlement final', value: '0', confirmLabel: 'Clôturer le contrat' });
-    if (paidText === null) return;
-    try { await apiClient.returnContract(contract.id, { mileageIn: parsedMileage, extraCharges: Math.max(0, Number(chargeText) || 0), amountPaid: Math.max(0, Number(paidText) || 0) }); await loadRentalPage(); showToast('Retour enregistré, véhicule disponible.'); }
-    catch (error) { showToast(error.message || 'Impossible d’enregistrer le retour.'); }
+  document.querySelectorAll('[data-return-contract]').forEach(button => button.addEventListener('click', () => {
+    if (!can('contracts.return')) { showToast(state.lang === 'ar' ? 'ليس لديك إذن لتسجيل الإرجاع.' : 'Votre rôle ne permet pas d’enregistrer les retours.'); return; }
+    state.returnContractId = Number(button.dataset.returnContract);
+    render();
+    document.querySelector('#rental-return-form input[name="mileageIn"]')?.focus();
   }));
+  const closeReturnDialog = () => { state.returnContractId = null; render(); };
+  document.querySelector('#close-rental-return')?.addEventListener('click', closeReturnDialog);
+  document.querySelector('#cancel-rental-return')?.addEventListener('click', closeReturnDialog);
+  document.querySelector('#rental-return-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const contract = state.contracts.find(item => item.id === Number(form.dataset.contractId));
+    if (!contract || !can('contracts.return')) return;
+    const formData = new FormData(form);
+    const mileageIn = Number(formData.get('mileageIn'));
+    const extraCharges = Number(formData.get('extraCharges'));
+    const amountPaid = Number(formData.get('amountPaid'));
+    if (!Number.isSafeInteger(mileageIn) || mileageIn < contract.mileageOut || !Number.isFinite(extraCharges) || extraCharges < 0 || !Number.isFinite(amountPaid) || amountPaid < 0) {
+      showToast(state.lang === 'ar' ? 'تحقق من العداد والمبالغ المدخلة.' : 'Vérifiez le kilométrage et les montants saisis.');
+      return;
+    }
+    const submit = form.querySelector('[type="submit"]'); submit.disabled = true;
+    try {
+      await apiClient.returnContract(contract.id, { mileageIn, extraCharges, amountPaid });
+      state.returnContractId = null;
+      await loadRentalPage();
+      showToast(state.lang === 'ar' ? 'تم تسجيل الإرجاع وأصبحت المركبة متاحة.' : 'Retour enregistré. Le véhicule est à nouveau disponible.');
+    } catch (error) { submit.disabled = false; showToast(error.message || (state.lang === 'ar' ? 'تعذر تسجيل الإرجاع.' : 'Impossible d’enregistrer le retour.')); }
+  });
   const closeRentalModal = () => { state.rentalModal = null; render(); };
   document.querySelector('#close-rental-modal')?.addEventListener('click', closeRentalModal);
   document.querySelector('#cancel-rental-modal')?.addEventListener('click', closeRentalModal);
-  document.querySelector('#rental-modal-backdrop')?.addEventListener('click', event => { if (event.target.id === 'rental-modal-backdrop') closeRentalModal(); });
+  // Keep rental forms open until the user chooses an explicit close or cancel action.
   document.querySelector('#rental-form')?.addEventListener('submit', async event => {
     event.preventDefault(); const form = event.currentTarget; const kind = form.dataset.kind; const id = form.dataset.id ? Number(form.dataset.id) : null;
     const value = Object.fromEntries(new FormData(form).entries());
     try {
-      if (kind === 'vehicles') { for (const key of ['year','seats','dailyRate','purchasePrice','mileage']) value[key] = Number(value[key] || 0); await apiClient.saveVehicle(value,id); }
-      else if (kind === 'clients') { value.driverLicenseExpiresOn ||= null; await apiClient.saveClient(value,id); }
+      if (kind === 'clients') { value.driverLicenseExpiresOn ||= null; await apiClient.saveClient(value,id); }
       else if (kind === 'contracts') { for (const key of ['clientId','vehicleId','mileageOut']) value[key] = Number(value[key] || 0); for (const key of ['dailyRate','charges','deposit','amountPaid']) value[key] = Number(value[key] || 0); await apiClient.saveContract(value,id); }
       else { value.vehicleId = Number(value.vehicleId); value.mileage = value.mileage === '' ? null : Number(value.mileage); value.amount = value.amount === '' ? null : Number(value.amount); value.dueOn ||= null; await apiClient.saveFleetRecord(value,id); }
       state.rentalModal = null; await loadRentalPage(); showToast('Modifications enregistrées.');
@@ -919,6 +1057,10 @@ function bindEvents() {
     if (state.page === 'contracts') downloadCsv('contrats.csv', [['N°','Client','Véhicule','Début','Fin','Tarif jour','Solde','État'], ...state.contracts.map(c=>[c.number,c.clientName,c.registration,c.startDate,c.endDate,c.dailyRate,c.balance,c.status])]);
   });
   document.querySelector('[data-rental-export-alerts]')?.addEventListener('click', () => downloadCsv('alertes-parc.csv', [['Priorité','Échéance','Élément','Véhicule / client','Type'], ...state.rentalAlerts.map(a=>[a.severity,a.dueOn,a.title,a.vehicle,a.kind])]));
+  document.querySelector('[data-cost-export]')?.addEventListener('click', () => {
+    const costs = state.rentalReport?.vehicleCosts || [];
+    downloadCsv('cout-total-flotte.csv', [['Immatriculation','Véhicule','Utilisation %','Prix achat','Maintenance','Consommables','Assurance','Carburant','Coût total','Recettes encaissées','Net'], ...costs.map(item=>[item.registration,item.vehicleName,item.utilizationRate,item.purchasePrice,item.maintenanceCost,item.consumableCost,item.insuranceCost,item.fuelCost,item.totalCost,item.revenue,item.net])]);
+  });
   const closeMail = () => { state.mailOpen = false; state.mailComposing = false; state.mailAttachment = null; render(); };
   document.querySelector('[data-mail-close]')?.addEventListener('click', closeMail);
   document.querySelector('[data-mail-backdrop]')?.addEventListener('click', event => { if (event.target.matches('[data-mail-backdrop]')) closeMail(); });
@@ -1075,85 +1217,6 @@ function bindEvents() {
       showToast(error.message || 'Impossible d’envoyer le message.');
     }
   });
-  document.querySelectorAll('[data-archive-preview]').forEach(trigger => trigger.addEventListener('click', () => {
-    const entry = state.archiveFiles.find(file => file.id === trigger.dataset.archivePreview);
-    if (!entry || !entry.type.startsWith('image/')) return;
-    const shell = document.querySelector('.archive-shell');
-    shell?.insertAdjacentHTML('beforeend', archiveImagePreview(entry));
-    const viewer = shell?.querySelector('[data-archive-viewer]');
-    const closeButton = viewer?.querySelector('[data-archive-close]');
-    if (!viewer || !closeButton) return;
-    const closePreview = () => { viewer.remove(); document.removeEventListener('keydown', onKeyDown); trigger.focus(); };
-    const onKeyDown = event => { if (event.key === 'Escape') closePreview(); };
-    closeButton.addEventListener('click', closePreview);
-    viewer.addEventListener('click', event => { if (event.target === viewer) closePreview(); });
-    document.addEventListener('keydown', onKeyDown);
-    closeButton.focus();
-  }));
-  document.querySelector('[data-archive-home]')?.addEventListener('click', () => navigate('dashboard'));
-  const closeArchiveShare = () => { archiveShareSearchSequence++; state.archiveShare = null; render(); };
-  document.querySelector('[data-archive-share-close]')?.addEventListener('click', closeArchiveShare);
-  document.querySelector('[data-archive-share-backdrop]')?.addEventListener('click', event => { if (event.target.matches('[data-archive-share-backdrop]')) closeArchiveShare(); });
-  document.querySelector('#archive-share-user-search')?.addEventListener('input', event => searchArchiveShareUsers(event.target.value));
-  document.querySelectorAll('[data-archive-stop-share]').forEach(button => button.addEventListener('click', async () => {
-    const modalEntryId = state.archiveShare?.entryId;
-    const share = state.archiveShare?.shares.find(item => item.userId === Number(button.dataset.archiveStopShare));
-    if (!share || !modalEntryId) return;
-    const isArabic = state.lang === 'ar';
-    const confirmed = await showConfirmDialog(isArabic ? `إيقاف المشاركة مع ${share.name}؟ لن يتمكن هذا المستخدم من فتح العنصر بعد ذلك.` : `Arrêter le partage avec ${share.name} ? Cette personne ne pourra plus ouvrir cet élément.`, { title: isArabic ? 'إيقاف المشاركة' : 'Arrêter le partage', confirmLabel: isArabic ? 'إيقاف المشاركة' : 'Arrêter le partage', cancelLabel: isArabic ? 'إلغاء' : 'Annuler' });
-    if (!confirmed) return;
-    try {
-      await apiClient.stopArchiveShare(modalEntryId, share.userId);
-      if (state.archiveShare?.entryId !== modalEntryId) return;
-      state.archiveShare.shares = await apiClient.archiveShares(modalEntryId);
-      if (state.archiveShare?.entryId !== modalEntryId) return;
-      render();
-      showToast('Le partage a été arrêté.');
-    } catch (error) { showToast(error.message || 'Impossible d’arrêter ce partage.'); }
-  }));
-  document.querySelectorAll('[data-archive-tab]').forEach(button => button.addEventListener('click', () => {
-    state.archiveTab = button.dataset.archiveTab;
-    render();
-  }));
-  document.querySelector('#archive-file-input')?.addEventListener('change', event => importArchiveFiles(event.target.files));
-  document.querySelector('#archive-search')?.addEventListener('input', event => {
-    const cursor = event.target.selectionStart;
-    state.archiveQuery = event.target.value;
-    render();
-    const search = document.querySelector('#archive-search');
-    search?.focus();
-    search?.setSelectionRange(cursor, cursor);
-  });
-  document.querySelectorAll('[data-archive-action]').forEach(button => button.addEventListener('click', async () => {
-    const action = button.dataset.archiveAction;
-    if (action === 'new-folder') {
-      const name = await showPromptDialog('Saisissez le nom du nouveau dossier.', { title: 'Nouveau dossier', placeholder: 'Nom du dossier', confirmLabel: 'Créer' });
-      if (!name?.trim()) return;
-      try { await saveArchiveFolder(name.trim()); await refreshArchive(); showToast('Dossier créé dans l’archive.'); }
-      catch (error) { showToast('Impossible de créer ce dossier.'); }
-      return;
-    }
-    const entry = state.archiveFiles.find(file => file.id === button.dataset.id);
-    if (!entry) return;
-    if (action === 'share') { await openArchiveShare(entry.id); return; }
-    if (action === 'favorite') {
-      entry.favorite = !entry.favorite;
-      await updateArchiveFile(entry);
-    } else if (action === 'rename') {
-      const name = await showPromptDialog(`Saisissez un nouveau nom pour « ${entry.name} ».`, { title: 'Renommer', value: entry.name, placeholder: 'Nom', confirmLabel: 'Enregistrer' });
-      if (!name?.trim() || name.trim() === entry.name) return;
-      entry.name = name.trim();
-      await updateArchiveFile(entry);
-    } else if (action === 'delete') {
-      if (!await showConfirmDialog(`Supprimer « ${entry.name} » de l’archive ?`, { title: 'Supprimer de l’archive', confirmLabel: 'Supprimer' })) return;
-      await deleteArchiveFile(entry);
-    }
-    await refreshArchive();
-  }));
-  const archiveWorkspace = document.querySelector('#archive-workspace');
-  archiveWorkspace?.addEventListener('dragover', event => { event.preventDefault(); archiveWorkspace.classList.add('is-dragging'); });
-  archiveWorkspace?.addEventListener('dragleave', event => { if (!archiveWorkspace.contains(event.relatedTarget)) archiveWorkspace.classList.remove('is-dragging'); });
-  archiveWorkspace?.addEventListener('drop', event => { event.preventDefault(); archiveWorkspace.classList.remove('is-dragging'); importArchiveFiles(event.dataTransfer.files); });
   document.querySelector('#nav-search')?.addEventListener('input', e => {
     const query = e.target.value.trim().toLocaleLowerCase();
     document.querySelectorAll('.sidebar-section').forEach(section => {
@@ -1228,8 +1291,8 @@ function bindEvents() {
   });
   document.querySelector('#menu-toggle')?.addEventListener('click', () => { if (window.innerWidth <= 820) state.mobileOpen = !state.mobileOpen; else state.sidebarCollapsed = !state.sidebarCollapsed; render(); });
   document.querySelector('#mobile-overlay')?.addEventListener('click', () => { state.mobileOpen = false; render(); });
-  document.querySelector('#brand-home')?.addEventListener('click', e => { e.preventDefault(); navigate('dashboard'); });
-  document.querySelector('#home-button')?.addEventListener('click', () => navigate('dashboard'));
+  document.querySelector('#brand-home')?.addEventListener('click', e => { e.preventDefault(); navigate(defaultLandingPage()); });
+  document.querySelector('#home-button')?.addEventListener('click', () => navigate(defaultLandingPage()));
   document.querySelector('#language-toggle')?.addEventListener('click', () => { state.lang = state.lang === 'fr' ? 'ar' : 'fr'; document.documentElement.lang = state.lang === 'ar' ? 'ar-DZ' : 'fr'; document.documentElement.dir = isRtl() ? 'rtl' : 'ltr'; render(); });
   document.querySelector('#profile-button')?.addEventListener('click', () => navigate('profile'));
   document.querySelectorAll('[data-page]').forEach(el => el.addEventListener('click', e => { e.preventDefault(); navigate(el.dataset.page); }));
@@ -1246,7 +1309,6 @@ function bindEvents() {
   document.querySelector('#add-button')?.addEventListener('click', () => { if (state.page !== 'employees') { navigate('employees'); return; } state.employeeModal = {}; render(); document.querySelector('#employee-form [name="name"]')?.focus(); });
   document.querySelector('#close-employee-dialog')?.addEventListener('click', closeEmployeeDialog);
   document.querySelector('#cancel-employee-dialog')?.addEventListener('click', closeEmployeeDialog);
-  document.querySelector('#employee-dialog-backdrop')?.addEventListener('click', event => { if (event.target.id === 'employee-dialog-backdrop') closeEmployeeDialog(); });
   document.querySelector('#employee-form')?.addEventListener('submit', async event => {
     event.preventDefault(); const form = new FormData(event.currentTarget); const value = Object.fromEntries(form.entries());
     try { if (event.currentTarget.dataset.id) await apiClient.updateEmployee(Number(event.currentTarget.dataset.id), value); else await apiClient.createEmployee(value); state.employeeModal = null; await loadEmployees(); showToast('Dossier employé enregistré.'); }
@@ -1258,7 +1320,7 @@ function bindEvents() {
   document.querySelector('#see-all')?.addEventListener('click', () => navigate('employees'));
   document.querySelector('#employee-search')?.addEventListener('input', e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#employee-rows tr').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(q); }); });
   document.querySelector('#leave-form')?.addEventListener('submit', async event => { event.preventDefault(); const input = Object.fromEntries(new FormData(event.currentTarget).entries()); input.employeeId = Number(input.employeeId); try { await apiClient.createLeave(input); event.currentTarget.reset(); await loadLeaveRequests(); showToast('Demande de congé créée.'); } catch (error) { showToast(error.message); } });
-  document.querySelectorAll('.leave-decision').forEach(button => button.addEventListener('click', async () => { try { await apiClient.decideLeave(Number(button.dataset.leaveId), button.dataset.decision); await loadLeaveRequests(); loadDashboardSummary(); showToast(button.dataset.decision === 'approved' ? 'Demande approuvée.' : 'Demande refusée.'); } catch (error) { showToast(error.message); } }));
+  document.querySelectorAll('.leave-decision').forEach(button => button.addEventListener('click', async () => { try { await apiClient.decideLeave(Number(button.dataset.leaveId), button.dataset.decision); await loadLeaveRequests(); showToast(button.dataset.decision === 'approved' ? 'Demande approuvée.' : 'Demande refusée.'); } catch (error) { showToast(error.message); } }));
   document.querySelector('#export-report')?.addEventListener('click', () => {
     if (!state.report) return;
     const rows = [['Département', 'Effectif', 'Actifs'], ...state.report.departments.map(row => [row.department, row.total, row.active])];
@@ -1272,14 +1334,13 @@ function bindEvents() {
   });
   document.querySelector('#login-form')?.addEventListener('submit', async e => {
     e.preventDefault(); const button = document.querySelector('#login-submit'); const error = document.querySelector('#login-error'); button.disabled = true; button.textContent = state.lang === 'ar' ? 'جارٍ التحقق…' : 'Vérification…'; error.classList.remove('show');
-    try { state.user = await apiClient.login(document.querySelector('#username').value.trim(), document.querySelector('#password').value); state.profile.name = state.user.name; state.profile.email = state.user.email; state.profile.phone = state.user.phone || ''; state.login = false; state.page = 'dashboard'; startInactivityTracking(true); render(); window.dispatchEvent(new CustomEvent('grh-authenticated')); loadDashboardSummary(); loadRentalPage('dashboard'); }
+    try { state.user = await apiClient.login(document.querySelector('#username').value.trim(), document.querySelector('#password').value); state.profile.name = state.user.name; state.profile.email = state.user.email; state.profile.phone = state.user.phone || ''; const requestedPage = pendingRoutePage; pendingRoutePage = ''; state.login = false; state.page = defaultLandingPage(); startInactivityTracking(true); render(); window.dispatchEvent(new CustomEvent('grh-authenticated')); if (requestedPage) navigate(requestedPage); else if (state.page === 'dashboard') loadRentalPage('dashboard'); else if (state.page === 'returns' || ['vehicles','clients','contracts','fleet','reports'].includes(state.page)) loadRentalPage(state.page); }
     catch (failure) { error.querySelector('span').textContent = failure.message; error.classList.add('show'); button.disabled = false; button.textContent = tr('signInButton'); }
   });
   const closeUserDialog = () => { state.userModal = false; render(); };
   document.querySelector('#create-user')?.addEventListener('click', () => { state.userModal = true; render(); });
   document.querySelector('#close-user-dialog')?.addEventListener('click', closeUserDialog);
   document.querySelector('#cancel-user-dialog')?.addEventListener('click', closeUserDialog);
-  document.querySelector('#user-dialog-backdrop')?.addEventListener('click', event => { if (event.target.id === 'user-dialog-backdrop') closeUserDialog(); });
   document.querySelector('#user-form')?.addEventListener('submit', async event => { event.preventDefault(); const value = Object.fromEntries(new FormData(event.currentTarget).entries()); value.roleId = Number(value.roleId); try { await apiClient.createUser(value); state.userModal = false; await loadUsers(); showToast('Compte utilisateur créé.'); } catch (error) { showToast(error.message); } });
 }
 
@@ -1293,20 +1354,59 @@ function render() {
     : state.login ? loginScreen()
       : state.locked ? lockScreen()
         : state.page === 'archive'
-          ? archivePage(state.archiveFiles, state.archiveTab, state.archiveQuery, !state.archiveLoaded, state.archiveError, { create: can('archive.create'), edit: can('archive.edit'), delete: can('archive.delete'), share: can('archive.share'), currentUserId: state.user?.id })
-          : `<div class="shell-body">${sidebar()}${state.page === 'profile' ? profilePage() : state.page === 'roles' ? roleAccessPage() : state.page === 'users' ? usersPage() : state.page === 'settings' ? themeSettingsPage() : state.page === 'employees' ? employeePage() : state.page === 'leaves' ? leavePage() : ['vehicles','clients','contracts','fleet'].includes(state.page) ? rentalPage() : state.page === 'reports' ? rentalAlertsPage(['Rapports et alertes','Suivez les échéances administratives et les opérations à traiter.']) : dashboard()}</div>`;
+          ? ''
+        : `<div class="shell-body">${sidebar()}${state.page === 'profile' ? profilePage() : state.page === 'roles' ? roleAccessPage() : state.page === 'users' ? usersPage() : state.page === 'settings' ? themeSettingsPage() : state.page === 'employees' ? employeePage() : state.page === 'leaves' ? leavePage() : state.page === 'returns' ? rentalReturnsPage() : ['maintenance','consumables','coverage','fuel','alerts','audit'].includes(state.page) ? fleetEnhancementPage() : ['vehicles','clients','contracts','fleet'].includes(state.page) ? rentalPage() : state.page === 'reports' ? rentalAlertsPage(['Rapports et alertes','Suivez les échéances administratives et les opérations à traiter.']) : dashboard()}</div>`;
   document.querySelector('#app').innerHTML = pageContent
     + (state.authReady && !state.login && !state.locked && state.messagesOpen ? messagesDialog() : '')
     + (state.authReady && !state.login && !state.locked && state.mailOpen ? localMailDialog() : '');
-  if (state.authReady && !state.login && !state.locked && state.page === 'archive' && state.archiveShare) document.querySelector('#app').insertAdjacentHTML('beforeend', archiveShareDialog());
-  window.dispatchEvent(new CustomEvent('grh-view', { detail: { authReady: state.authReady, login: state.login, locked: state.locked, page: state.page, lang: state.lang, sidebarCollapsed: state.sidebarCollapsed, profileName: state.profile.name, profileImage: state.profile.image } }));
+  window.dispatchEvent(new CustomEvent('grh-view', { detail: { authReady: state.authReady, login: state.login, locked: state.locked, page: state.page, lang: state.lang, sidebarCollapsed: state.sidebarCollapsed, profileName: state.profile.name, profileImage: state.profile.image, userId: state.user?.id, permissions: state.user?.permissions || [], vehicleDialog: state.rentalModal?.kind === 'vehicles' ? { ...(state.rentalModal.item || {}) } : null } }));
   bindEvents();
   const thread = document.querySelector('#message-thread');
   if (thread) thread.scrollTop = thread.scrollHeight;
   if (state.locked) document.querySelector('#unlock-password')?.focus();
 }
 
-bindMaterialToolbar();
-initializeInactivityTracking();
-render();
-restoreSession();
+let workspaceMounted = false;
+@Component({ selector: 'grh-workspace', standalone: true, imports: [VehicleDialogComponent], templateUrl: './workspace.component.html', styleUrl: './workspace.component.scss', changeDetection: ChangeDetectionStrategy.OnPush })
+export class WorkspaceComponent implements AfterViewInit {
+  @ViewChild(VehicleDialogComponent) private vehicleForm?: VehicleDialogComponent;
+  readonly vehicleDialog = signal<Record<string, any> | null>(null);
+
+  constructor(private readonly router: Router) { activeRouter = router; }
+
+  closeVehicleDialog(): void { state.rentalModal = null; this.vehicleDialog.set(null); render(); }
+
+  async saveVehicle(value): Promise<void> {
+    const id = state.rentalModal?.item?.id ? Number(state.rentalModal.item.id) : null;
+    this.vehicleForm?.setSaving(true);
+    try {
+      await apiClient.saveVehicle(value, id);
+      state.rentalModal = null;
+      this.vehicleDialog.set(null);
+      await loadRentalPage();
+      showToast(id ? 'Modifications enregistrées.' : 'Véhicule ajouté.');
+    } catch (error) {
+      this.vehicleForm?.setSaving(false);
+      showToast(error.message || 'Impossible d’enregistrer le véhicule.');
+    }
+  }
+
+  ngAfterViewInit(): void {
+    if (workspaceMounted) return;
+    workspaceMounted = true;
+    bindMaterialToolbar();
+    initializeInactivityTracking();
+    window.addEventListener('grh-view', ((event: CustomEvent) => this.vehicleDialog.set(event.detail.vehicleDialog || null)) as EventListener);
+    window.addEventListener('grh-route-request', event => {
+      const page = (event as CustomEvent<string>).detail;
+      if (!page || !routePages.includes(page)) return;
+      if (state.user) navigate(page, false); else pendingRoutePage = page;
+    });
+    window.addEventListener('grh-archive-home', () => navigate(defaultLandingPage()));
+    window.addEventListener('grh-toast', event => showToast(event.detail));
+    render();
+    void restoreSession();
+  }
+}
+
+

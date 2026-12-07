@@ -19,6 +19,10 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
     public DbSet<RentalClient> RentalClients => Set<RentalClient>();
     public DbSet<RentalContract> RentalContracts => Set<RentalContract>();
     public DbSet<FleetRecord> FleetRecords => Set<FleetRecord>();
+    public DbSet<FuelEntry> FuelEntries => Set<FuelEntry>();
+    public DbSet<ConsumableConfig> ConsumableConfigs => Set<ConsumableConfig>();
+    public DbSet<FleetAlertSettings> FleetAlertSettings => Set<FleetAlertSettings>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -47,6 +51,13 @@ public sealed class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
         model.Entity<RentalContract>().HasOne<RentalClient>().WithMany().HasForeignKey(contract => contract.ClientId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<FleetRecord>().HasIndex(record => new { record.VehicleId, record.Kind, record.DueOn });
         model.Entity<FleetRecord>().HasOne<Vehicle>().WithMany().HasForeignKey(record => record.VehicleId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<FuelEntry>().HasIndex(entry => new { entry.VehicleId, entry.OccurredOn, entry.Odometer });
+        model.Entity<FuelEntry>().HasOne<Vehicle>().WithMany().HasForeignKey(entry => entry.VehicleId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<ConsumableConfig>().HasIndex(config => new { config.VehicleId, config.Type }).IsUnique();
+        model.Entity<ConsumableConfig>().HasOne<Vehicle>().WithMany().HasForeignKey(config => config.VehicleId).OnDelete(DeleteBehavior.Cascade);
+        model.Entity<FleetAlertSettings>().HasKey(settings => settings.Id);
+        model.Entity<AuditLog>().HasIndex(log => log.OccurredAt);
+        model.Entity<AuditLog>().HasIndex(log => new { log.EntityType, log.EntityId });
     }
 }
 

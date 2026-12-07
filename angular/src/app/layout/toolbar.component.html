@@ -1,13 +1,13 @@
     <mat-toolbar class="material-toolbar mat-toolbar-single-row" role="banner"
       style="height:48px;min-height:48px;max-height:48px;--mat-toolbar-standard-height:48px;--mat-toolbar-mobile-height:48px"
       aria-label="Parc Auto toolbar">
-      <button mat-button class="material-brand" type="button"
+      <button class="material-brand" type="button"
         aria-label="Parc Auto — Accueil" matTooltip="Parc Auto"
         (click)="emit('home')">
         <span class="material-brand-mark" aria-hidden="true"><mat-icon>directions_car</mat-icon></span>
         <span class="material-wordmark">Parc Auto</span>
       </button>
-      <button mat-icon-button class="toolbar-icon-button" type="button"
+      <button class="toolbar-icon-button" type="button"
         [attr.aria-label]="menuLabel" [matTooltip]="menuLabel"
         [attr.aria-expanded]="!sidebarCollapsed"
         (click)="emit('menu')">
@@ -19,26 +19,26 @@
       <span class="material-toolbar-spacer"></span>
 
       <div class="material-toolbar-actions">
-      <button mat-icon-button class="toolbar-icon-button" type="button"
+      <button class="toolbar-icon-button" type="button"
         [matTooltip]="language === 'ar' ? 'البريد' : 'Courrier local'"
         [attr.aria-label]="language === 'ar' ? 'البريد' : 'Courrier local'" (click)="emit('mail')">
         <mat-icon>mail_outline</mat-icon>
       </button>
-      <button mat-icon-button class="toolbar-icon-button toolbar-badge" type="button" matTooltip="Messages"
+      <button class="toolbar-icon-button toolbar-badge" type="button" matTooltip="Messages"
         aria-label="Messages" (click)="emit('messages')">
         <mat-icon>chat_bubble_outline</mat-icon>
       </button>
-      <button mat-icon-button class="toolbar-icon-button" type="button" matTooltip="Notifications"
+      <button class="toolbar-icon-button" type="button" matTooltip="Notifications"
         aria-label="Notifications" (click)="emit('notifications')">
         <mat-icon>notifications_none</mat-icon>
       </button>
-      <button mat-button class="material-language-button" type="button"
+      <button class="material-language-button" type="button"
         [matTooltip]="language === 'ar' ? 'Passer au français' : 'التبديل إلى العربية'"
         [attr.aria-label]="language === 'ar' ? 'Passer au français' : 'التبديل إلى العربية'"
         (click)="emit('language')">
         <mat-icon class="material-language-icon" aria-hidden="true">language</mat-icon>
       </button>
-      <button mat-button class="material-profile-button" type="button"
+      <button class="material-profile-button" type="button"
         [matMenuTriggerFor]="profileMenu" aria-label="Menu du profil"
         aria-haspopup="menu">
         <span class="material-avatar">@if (profileImage) { <img [src]="profileImage" alt=""/> } @else { {{ userInitials }} }</span>

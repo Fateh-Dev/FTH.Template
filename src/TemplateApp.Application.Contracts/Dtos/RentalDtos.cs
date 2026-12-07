@@ -1,7 +1,7 @@
 namespace TemplateApp.Application.Contracts.Dtos;
 
-public sealed record VehicleInput(string Registration, string Make, string Model, int Year, string Category, string Fuel, string Transmission, string Color, int Seats, decimal DailyRate, decimal PurchasePrice, long Mileage, string Status, string? Notes);
-public sealed record VehicleDto(int Id, string Registration, string Make, string Model, int Year, string Category, string Fuel, string Transmission, string Color, int Seats, decimal DailyRate, decimal PurchasePrice, long Mileage, string Status, string? Notes, DateTimeOffset UpdatedAt);
+public sealed record VehicleInput(string Registration, string Make, string Model, int Year, string Category, string Fuel, string Transmission, string Color, int Seats, decimal DailyRate, decimal PurchasePrice, long Mileage, string Status, string? Notes, string? ImageData = null, string? ThumbnailData = null);
+public sealed record VehicleDto(int Id, string Registration, string Make, string Model, int Year, string Category, string Fuel, string Transmission, string Color, int Seats, decimal DailyRate, decimal PurchasePrice, long Mileage, string Status, string? Notes, DateTimeOffset UpdatedAt, string? ThumbnailData);
 public sealed record RentalClientInput(string Name, string Email, string Phone, string? Address, string? NationalId, string? DriverLicenseNumber, string? DriverLicenseExpiresOn, string? Notes);
 public sealed record RentalClientDto(int Id, string Name, string Email, string Phone, string? Address, string? NationalId, string? DriverLicenseNumber, string? DriverLicenseExpiresOn, string? Notes, int RentalCount);
 public sealed record RentalContractInput(int ClientId, int VehicleId, string StartDate, string EndDate, long MileageOut, decimal DailyRate, decimal Charges, decimal Deposit, decimal AmountPaid, string PaymentMethod, string Status, string? Notes);
@@ -15,4 +15,12 @@ public sealed record RentalUpcomingReturnDto(int Id, string Number, string Clien
 public sealed record FleetAlertDto(string Severity, string Kind, string Title, string Vehicle, string DueOn, int? RecordId, int? ClientId);
 public sealed record RentalClientSummaryDto(int ClientId, string ClientName, int Contracts, decimal Paid, decimal Outstanding);
 public sealed record RentalVehicleSummaryDto(int VehicleId, string Registration, string VehicleName, int Contracts, decimal Paid, decimal Outstanding);
-public sealed record RentalReportDto(decimal PaymentsThisMonth, decimal Outstanding, int CompletedContracts, int UnpaidContracts, RentalClientSummaryDto[] TopClients, RentalVehicleSummaryDto[] VehicleActivity, RentalContractDto[] OutstandingContracts);
+public sealed record RentalReportDto(decimal PaymentsThisMonth, decimal Outstanding, int CompletedContracts, int UnpaidContracts, RentalClientSummaryDto[] TopClients, RentalVehicleSummaryDto[] VehicleActivity, RentalContractDto[] OutstandingContracts, RentalVehicleCostSummaryDto[] VehicleCosts, decimal FleetTotalCost);
+public sealed record FuelEntryInput(int VehicleId, string OccurredOn, long Odometer, decimal Liters, decimal Cost, bool IsFullTank, string? Station, string? Notes);
+public sealed record FuelEntryDto(int Id, int VehicleId, string VehicleName, string Registration, string OccurredOn, long Odometer, decimal Liters, decimal Cost, bool IsFullTank, decimal? ConsumptionLitersPer100Km, string? Station, string? Notes);
+public sealed record ConsumableConfigInput(int VehicleId, string Type, int IntervalKm, int IntervalMonths);
+public sealed record ConsumableStatusDto(int Id, int VehicleId, string VehicleName, string Registration, string Type, int IntervalKm, int IntervalMonths, string? LastServicedOn, long? LastMileage, string? NextDueOn, long? DueAtMileage, long CurrentMileage, string Status);
+public sealed record FleetAlertSettingsInput(string LicenseExpiryDays, string InsuranceExpiryDays, string InspectionExpiryDays, int MaintenanceNotifyDaysBefore, int ConsumableNotifyKmBefore, int ConsumableNotifyDaysBefore, int InactivityDays);
+public sealed record FleetAlertSettingsDto(string LicenseExpiryDays, string InsuranceExpiryDays, string InspectionExpiryDays, int MaintenanceNotifyDaysBefore, int ConsumableNotifyKmBefore, int ConsumableNotifyDaysBefore, int InactivityDays);
+public sealed record AuditLogDto(long Id, string UserName, string Action, string EntityType, string EntityId, string? BeforeJson, string? AfterJson, DateTimeOffset OccurredAt);
+public sealed record RentalVehicleCostSummaryDto(int VehicleId, string Registration, string VehicleName, decimal PurchasePrice, decimal MaintenanceCost, decimal InsuranceCost, decimal ConsumableCost, decimal FuelCost, decimal TotalCost, decimal Revenue, decimal Net, decimal UtilizationRate);

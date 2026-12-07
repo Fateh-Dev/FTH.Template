@@ -79,6 +79,8 @@ public sealed class AppDbModelSnapshot : ModelSnapshot
             entity.Property(vehicle => vehicle.Mileage).HasColumnType("INTEGER");
             entity.Property(vehicle => vehicle.Status).IsRequired().HasColumnType("TEXT");
             entity.Property(vehicle => vehicle.Notes).HasColumnType("TEXT");
+            entity.Property(vehicle => vehicle.ImageData).HasColumnType("TEXT");
+            entity.Property(vehicle => vehicle.ThumbnailData).HasColumnType("TEXT");
             entity.Property(vehicle => vehicle.CreatedAt).IsRequired().HasColumnType("TEXT");
             entity.Property(vehicle => vehicle.UpdatedAt).IsRequired().HasColumnType("TEXT");
             entity.HasKey(vehicle => vehicle.Id);
@@ -151,6 +153,70 @@ public sealed class AppDbModelSnapshot : ModelSnapshot
             entity.HasIndex(record => new { record.VehicleId, record.Kind, record.DueOn });
             entity.ToTable("FleetRecords");
             entity.HasOne<Vehicle>().WithMany().HasForeignKey(record => record.VehicleId).OnDelete(DeleteBehavior.Cascade).IsRequired();
+        });
+
+        modelBuilder.Entity<FuelEntry>(entity =>
+        {
+            entity.Property(entry => entry.Id).ValueGeneratedOnAdd().HasColumnType("INTEGER").HasAnnotation("Sqlite:Autoincrement", true);
+            entity.Property(entry => entry.VehicleId).HasColumnType("INTEGER");
+            entity.Property(entry => entry.OccurredOn).IsRequired().HasColumnType("TEXT");
+            entity.Property(entry => entry.Odometer).HasColumnType("INTEGER");
+            entity.Property(entry => entry.Liters).IsRequired().HasColumnType("TEXT");
+            entity.Property(entry => entry.Cost).IsRequired().HasColumnType("TEXT");
+            entity.Property(entry => entry.IsFullTank).HasColumnType("INTEGER");
+            entity.Property(entry => entry.Station).HasColumnType("TEXT");
+            entity.Property(entry => entry.Notes).HasColumnType("TEXT");
+            entity.Property(entry => entry.CreatedAt).IsRequired().HasColumnType("TEXT");
+            entity.HasKey(entry => entry.Id);
+            entity.HasIndex(entry => new { entry.VehicleId, entry.OccurredOn, entry.Odometer });
+            entity.ToTable("FuelEntries");
+            entity.HasOne<Vehicle>().WithMany().HasForeignKey(entry => entry.VehicleId).OnDelete(DeleteBehavior.Cascade).IsRequired();
+        });
+
+        modelBuilder.Entity<ConsumableConfig>(entity =>
+        {
+            entity.Property(config => config.Id).ValueGeneratedOnAdd().HasColumnType("INTEGER").HasAnnotation("Sqlite:Autoincrement", true);
+            entity.Property(config => config.VehicleId).HasColumnType("INTEGER");
+            entity.Property(config => config.Type).IsRequired().HasColumnType("TEXT");
+            entity.Property(config => config.IntervalKm).HasColumnType("INTEGER");
+            entity.Property(config => config.IntervalMonths).HasColumnType("INTEGER");
+            entity.Property(config => config.UpdatedAt).IsRequired().HasColumnType("TEXT");
+            entity.HasKey(config => config.Id);
+            entity.HasIndex(config => new { config.VehicleId, config.Type }).IsUnique();
+            entity.ToTable("ConsumableConfigs");
+            entity.HasOne<Vehicle>().WithMany().HasForeignKey(config => config.VehicleId).OnDelete(DeleteBehavior.Cascade).IsRequired();
+        });
+
+        modelBuilder.Entity<FleetAlertSettings>(entity =>
+        {
+            entity.Property(settings => settings.Id).ValueGeneratedNever().HasColumnType("INTEGER");
+            entity.Property(settings => settings.LicenseExpiryDays).IsRequired().HasColumnType("TEXT");
+            entity.Property(settings => settings.InsuranceExpiryDays).IsRequired().HasColumnType("TEXT");
+            entity.Property(settings => settings.InspectionExpiryDays).IsRequired().HasColumnType("TEXT");
+            entity.Property(settings => settings.MaintenanceNotifyDaysBefore).HasColumnType("INTEGER");
+            entity.Property(settings => settings.ConsumableNotifyKmBefore).HasColumnType("INTEGER");
+            entity.Property(settings => settings.ConsumableNotifyDaysBefore).HasColumnType("INTEGER");
+            entity.Property(settings => settings.InactivityDays).HasColumnType("INTEGER");
+            entity.Property(settings => settings.UpdatedAt).IsRequired().HasColumnType("TEXT");
+            entity.HasKey(settings => settings.Id);
+            entity.ToTable("FleetAlertSettings");
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.Property(log => log.Id).ValueGeneratedOnAdd().HasColumnType("INTEGER").HasAnnotation("Sqlite:Autoincrement", true);
+            entity.Property(log => log.UserId).HasColumnType("INTEGER");
+            entity.Property(log => log.UserName).IsRequired().HasColumnType("TEXT");
+            entity.Property(log => log.Action).IsRequired().HasColumnType("TEXT");
+            entity.Property(log => log.EntityType).IsRequired().HasColumnType("TEXT");
+            entity.Property(log => log.EntityId).IsRequired().HasColumnType("TEXT");
+            entity.Property(log => log.BeforeJson).HasColumnType("TEXT");
+            entity.Property(log => log.AfterJson).HasColumnType("TEXT");
+            entity.Property(log => log.OccurredAt).IsRequired().HasColumnType("TEXT");
+            entity.HasKey(log => log.Id);
+            entity.HasIndex(log => log.OccurredAt);
+            entity.HasIndex(log => new { log.EntityType, log.EntityId });
+            entity.ToTable("AuditLogs");
         });
 
         modelBuilder.Entity<LeaveRequest>(entity =>

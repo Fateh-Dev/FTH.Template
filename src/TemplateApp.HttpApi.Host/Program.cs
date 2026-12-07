@@ -9,6 +9,7 @@ using TemplateApp.HttpApi.Realtime;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using StackExchange.Redis;
@@ -20,7 +21,13 @@ builder.Logging.AddConsole();
 var databaseConnection = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Database in appsettings.json.");
 var redisConnection = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379,abortConnect=false";
-builder.Services.AddDbContext<AppDb>(options => DatabaseProviderConfiguration.Configure(options, databaseConnection, builder.Environment.ContentRootPath));
+builder.Services.AddDbContext<AppDb>(options =>
+{
+    DatabaseProviderConfiguration.Configure(options, databaseConnection, builder.Environment.ContentRootPath);
+    // Migrations are hand-authored for SQLite and PostgreSQL; the dedicated
+    // migrator and development host both apply this reviewed migration list.
+    options.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
+});
 builder.Services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
 builder.Services.AddScoped<ITemplateAppApplicationService, TemplateAppApplicationService>();
 builder.Services.AddScoped<IRentalManagementService, RentalManagementService>();
@@ -93,6 +100,12 @@ builder.Services.AddAuthorization();
 builder.Services.AddCors(options => options.AddPolicy("frontend", policy => policy.WithOrigins("http://localhost:3000", "http://127.0.0.1:3000").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+    await DatabaseMigrationRunner.MigrateAsync(db);
+}
 app.UseCors("frontend");
 app.UseAuthentication();
 app.UseAuthorization();

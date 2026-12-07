@@ -1,0 +1,15 @@
+@if (pending(); as dialog) {
+  <div class="app-dialog-backdrop" (click)="$event.target === $event.currentTarget && finish(dialog.mode === 'prompt' ? null : false)">
+    <section class="app-dialog" role="alertdialog" aria-modal="true" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message">
+      <h2 id="app-dialog-title">{{ title }}</h2>
+      <p id="app-dialog-message">{{ dialog.message }}</p>
+      @if (dialog.mode === 'prompt') {
+        <mat-form-field class="app-dialog-input-field" appearance="outline"><mat-label>{{ dialog.options.placeholder || 'Nom' }}</mat-label><input matInput class="app-dialog-input" [(ngModel)]="dialog.value" maxlength="255" autocomplete="off" (keydown.enter)="$event.preventDefault(); finish(true)"/></mat-form-field>
+      }
+      <div class="app-dialog-actions">
+        @if (dialog.mode !== 'alert') { <button type="button" class="btn btn-secondary" data-dialog-cancel (click)="finish(dialog.mode === 'prompt' ? null : false)">{{ dialog.options.cancelLabel || 'Annuler' }}</button> }
+        <button type="button" class="btn btn-primary" data-dialog-confirm (click)="finish(dialog.mode === 'prompt' ? true : true)">{{ dialog.options.confirmLabel || (dialog.mode === 'alert' ? 'OK' : 'Confirmer') }}</button>
+      </div>
+    </section>
+  </div>
+}

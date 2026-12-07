@@ -1,0 +1,76 @@
+<main class="archive-shell" aria-label="Archive de fichiers" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+  <header class="archive-topbar">
+    <div class="archive-brand-zone">
+      <button class="archive-apps-button" type="button" (click)="navigateHome()" aria-label="Retour à l’application" title="Retour à l’application"><span class="material-icons archive-glyph" aria-hidden="true">apps</span></button>
+      <div class="archive-brand-mark"><span class="material-icons archive-glyph" aria-hidden="true">inventory_2</span></div><strong class="archive-brand-name">Archive</strong>
+      <mat-tab-group class="archive-mode-switch" [selectedIndex]="tab === 'photos' ? 0 : 1" (selectedIndexChange)="tab = $event === 0 ? 'photos' : 'recent'" animationDuration="160ms" mat-stretch-tabs="false" aria-label="Type de contenu">
+        <mat-tab label="Galerie"></mat-tab><mat-tab label="Fichiers"></mat-tab>
+      </mat-tab-group>
+    </div>
+    <nav class="archive-main-nav" aria-label="Navigation de l’archive">
+      <button type="button" class="archive-nav-item" [class.is-active]="tab === 'recent'" (click)="tab = 'recent'"><span class="material-icons archive-glyph" aria-hidden="true">schedule</span><span>Récents</span></button>
+      <button type="button" class="archive-nav-item" [class.is-active]="tab === 'folders'" (click)="tab = 'folders'"><span class="material-icons archive-glyph" aria-hidden="true">folder_open</span><span>Dossiers</span></button>
+      <button type="button" class="archive-nav-item" [class.is-active]="tab === 'favorites'" (click)="tab = 'favorites'"><span class="material-icons archive-glyph" aria-hidden="true">star_outline</span><span>Favoris</span></button>
+    </nav>
+    <div class="archive-account-zone"><span class="archive-storage-note"><span class="material-icons archive-glyph" aria-hidden="true">cloud_done</span><span>{{ storageLabel }} · {{ formatSize(usedBytes) }}</span></span></div>
+  </header>
+
+  <section class="archive-workspace" id="archive-workspace">
+    @if (error) {
+      <div class="archive-results-empty"><span class="material-icons archive-glyph" aria-hidden="true">cloud_off</span><p>Le stockage local est indisponible. Rechargez la page pour réessayer.</p><button class="btn btn-secondary" type="button" (click)="reload()">Réessayer</button></div>
+    } @else if (loading) {
+      <div class="archive-loading" aria-label="Chargement des fichiers"><span></span><span></span><span></span></div>
+    } @else if (visibleEntries.length) {
+      <div class="archive-list-heading"><div><h1>{{ tab === 'photos' ? 'Galerie' : tab === 'folders' ? 'Dossiers' : tab === 'favorites' ? 'Favoris' : 'Récemment ajoutés' }}</h1><p>{{ visibleEntries.length }} élément{{ visibleEntries.length === 1 ? '' : 's' }}</p></div>
+        @if (canCreate) { <button class="archive-new-folder" type="button" (click)="createFolder()"><span class="material-icons archive-glyph" aria-hidden="true">create_new_folder</span><span>Nouveau dossier</span></button> }
+      </div>
+      <div class="archive-file-grid">
+        @for (entry of visibleEntries; track entry.id) {
+          <article class="archive-file-item">
+            <div class="archive-file-preview">
+              @if (entry.kind === 'file' && entry.type.startsWith('image/')) {
+                <button type="button" class="archive-preview-trigger" (click)="action('preview', entry)" [attr.aria-label]="'Prévisualiser ' + entry.name" aria-haspopup="dialog"><img [src]="fileUrl(entry)" alt="" loading="lazy"/></button>
+              } @else { <div class="archive-file-type" [class.is-folder]="entry.kind === 'folder'"><span class="material-icons archive-glyph" aria-hidden="true">{{ fileIcon(entry) }}</span></div> }
+            </div>
+            <div class="archive-file-details"><span class="archive-file-name" [title]="entry.name">{{ entry.name }}</span><span class="archive-file-meta">{{ entry.kind === 'folder' ? 'Dossier' : formatSize(entry.size) }} · {{ (entry.modified || entry.added) | date:'dd/MM/yyyy' }}</span></div>
+            <div class="archive-file-actions">
+              @if (canManage(entry)) { <button type="button" class="archive-action" [class.is-favorite]="entry.favorite" (click)="action('favorite', entry)" [attr.aria-label]="entry.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'" [title]="entry.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"><span class="material-icons archive-glyph" aria-hidden="true">star</span></button> }
+              @if (entry.kind === 'file') { <a class="archive-action" [href]="fileUrl(entry)" [download]="entry.name" [attr.aria-label]="'Télécharger ' + entry.name" title="Télécharger"><span class="material-icons archive-glyph" aria-hidden="true">download</span></a> }
+              @if (canManage(entry)) { <button type="button" class="archive-action" (click)="action('rename', entry)" [attr.aria-label]="'Renommer ' + entry.name" title="Renommer"><span class="material-icons archive-glyph" aria-hidden="true">edit</span></button> }
+              @if (canShare && entry.ownerId === currentUserId) { <button type="button" class="archive-action" (click)="action('share', entry)" [attr.aria-label]="'Partager ' + entry.name" title="Partager"><span class="material-icons archive-glyph" aria-hidden="true">group_add</span></button> }
+              @if (canDelete && canManage(entry)) { <button type="button" class="archive-action is-danger" (click)="action('delete', entry)" [attr.aria-label]="'Supprimer ' + entry.name" title="Supprimer"><span class="material-icons archive-glyph" aria-hidden="true">delete</span></button> }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <section class="archive-empty-state"><div class="archive-stack" aria-hidden="true"><div class="archive-stack-sheet archive-stack-back"><span class="material-icons archive-glyph">description</span></div><div class="archive-stack-sheet archive-stack-mid"><span class="material-icons archive-glyph">folder</span></div><div class="archive-stack-sheet archive-stack-front"><span class="material-icons archive-glyph">inventory_2</span></div></div><h1>Gardez vos fichiers à portée de main</h1><p>Ajoutez des documents et des images pour commencer votre archive.</p>
+        @if (canCreate) { <div class="archive-empty-actions"><label class="archive-empty-action" for="archive-file-input"><span class="material-icons archive-glyph" aria-hidden="true">add_photo_alternate</span><span><strong>Ajouter des fichiers</strong><small>Importer depuis cet appareil · 15 Mo maximum</small></span></label><button class="archive-empty-action" type="button" (click)="createFolder()"><span class="material-icons archive-glyph" aria-hidden="true">create_new_folder</span><span><strong>Créer un dossier</strong><small>Organiser vos documents</small></span></button></div> }
+      </section>
+    }
+  </section>
+
+  @if (canCreate) { <input id="archive-file-input" class="archive-file-input" type="file" multiple aria-label="Importer un fichier" (change)="upload($any($event.target).files)"/> }
+  <div class="archive-search-dock">
+    <mat-form-field class="archive-search-material" appearance="outline">
+      <mat-label>Rechercher dans l’archive</mat-label><mat-icon matPrefix>search</mat-icon>
+      <input matInput type="search" [(ngModel)]="query" autocomplete="off"/>
+    </mat-form-field>
+    <div class="archive-filter-row">
+      <mat-chip-listbox class="archive-type-chips" [value]="kindFilter" (change)="kindFilter = $event.value" aria-label="Type de fichier">
+        <mat-chip-option value="all">Tout</mat-chip-option><mat-chip-option value="images">Images</mat-chip-option><mat-chip-option value="documents">Documents</mat-chip-option><mat-chip-option value="folders">Dossiers</mat-chip-option>
+      </mat-chip-listbox>
+      <mat-checkbox class="archive-favorites-filter" [(ngModel)]="favoritesOnly">Favoris uniquement</mat-checkbox>
+      <label class="archive-upload-dock-button" for="archive-file-input" [class.is-disabled]="!canCreate" [attr.aria-disabled]="!canCreate"><span class="material-icons archive-glyph" aria-hidden="true">upload_file</span><span>Importer</span></label>
+    </div>
+  </div>
+  <div class="archive-drop-message" aria-live="polite">Déposez vos fichiers pour les ajouter à l’archive</div>
+
+  @if (preview; as entry) {
+    <section class="archive-image-viewer" role="dialog" aria-modal="true" [attr.aria-label]="'Aperçu de ' + entry.name"><header class="archive-viewer-top"><div><strong>{{ entry.name }}</strong><span>{{ formatSize(entry.size) }} · {{ entry.type.split('/')[1]?.toUpperCase() || 'IMAGE' }}</span></div><button type="button" class="archive-viewer-close" (click)="closePreview()" aria-label="Fermer l’aperçu"><span class="material-icons archive-glyph">close</span></button></header><div class="archive-viewer-stage"><img [src]="fileUrl(entry)" [alt]="entry.name"/></div><footer class="archive-viewer-bottom"><span>Image enregistrée dans votre archive</span><a class="archive-viewer-download" [href]="fileUrl(entry)" [download]="entry.name"><span class="material-icons archive-glyph">download</span><span>Télécharger</span></a></footer></section>
+  }
+
+  @if (shareEntry; as entry) {
+      <div class="archive-share-backdrop" (click)="$event.target === $event.currentTarget && closeShare()"><section class="archive-share-dialog" role="dialog" aria-modal="true" aria-label="Partager un élément de l’archive"><header class="archive-share-header"><div><span class="material-icons archive-glyph" aria-hidden="true">{{ entry.kind === 'folder' ? 'folder_shared' : 'share' }}</span><div><h2>Partager « {{ entry.name }} »</h2><p>Recherchez un utilisateur pour lui donner accès à cet élément.</p></div></div><button type="button" class="archive-share-close" (click)="closeShare()" aria-label="Fermer"><span class="material-icons">close</span></button></header><div class="archive-share-search"><label for="archive-share-user-search">Nom ou identifiant utilisateur</label><input id="archive-share-user-search" type="search" autocomplete="off" placeholder="Saisissez au moins deux caractères" [value]="shareQuery" (input)="onShareSearch($any($event.target).value)"/><div class="mail-recipient-results archive-share-results" role="listbox">@for (user of matches; track user.id) { <button type="button" role="option" class="mail-recipient-result" (click)="shareWith(user.id)"><span class="mail-recipient-avatar">{{ user.name.split(' ').map(part => part[0]).slice(0,2).join('') }}</span><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span></button> }</div></div><section class="archive-share-list"><h3>Personnes ayant accès</h3>@if (shareLoading) { <p class="archive-share-empty">Chargement des accès…</p> } @else if (!shares.length) { <p class="archive-share-empty">Cet élément n’est partagé avec personne.</p> } @else { @for (share of shares; track share.userId) { <div class="archive-share-user"><span class="mail-recipient-avatar">{{ share.name.split(' ').map(part => part[0]).slice(0,2).join('') }}</span><span><strong>{{ share.name }}</strong><small>{{ share.email }}</small></span><button type="button" class="btn btn-secondary" (click)="stopShare(share)">Arrêter le partage</button></div> } }</section></section></div>
+  }
+</main>
