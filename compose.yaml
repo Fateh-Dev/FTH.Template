@@ -1,4 +1,23 @@
+name: template-app
+
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: templateapp
+      POSTGRES_USER: templateapp
+      POSTGRES_PASSWORD: templateapp
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - template-app-postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U templateapp"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
@@ -7,6 +26,44 @@ services:
     volumes:
       - template-app-redis:/data
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    environment:
+      ConnectionStrings__Database: "Host=postgres;Port=5432;Database=templateapp;Username=templateapp;Password=templateapp"
+      ConnectionStrings__Redis: "redis:6379,abortConnect=false"
+      Jwt__Issuer: "TemplateApp"
+      Jwt__Audience: "TemplateApp.Client"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      ASPNETCORE_ENVIRONMENT: "Production"
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    environment:
+      API_BASE_URL: "http://api:5000"
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - api
+    restart: unless-stopped
 
 volumes:
+  template-app-postgres:
   template-app-redis:

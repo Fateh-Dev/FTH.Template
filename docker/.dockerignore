@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.angular/
+.git/
+.gitignore
+.env
+.env.*
+**/*.user
+**/*.suo
+src/TemplateApp.HttpApi.Host/App_Data/
+server/GrhAdmin.Api/App_Data/
