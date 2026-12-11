@@ -1,11 +1,14 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ENVIRONMENT, Environment } from '../../environments/environment';
+import { ENVIRONMENT, Environment } from '../../../environments/environment';
 
 /**
  * Typed replacement for the legacy `api-client.js`.
  * Per-feature API surfaces (auth.api.ts, employees.api.ts, ...) build on this.
+ *
+ * NOTE: This service is not yet wired into app.config.ts. It is scaffolded
+ * for the future migration off the legacy renderer (see ROADMAP.md).
  */
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
