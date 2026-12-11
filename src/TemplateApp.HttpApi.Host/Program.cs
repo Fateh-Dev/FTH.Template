@@ -4,6 +4,7 @@ using TemplateApp.Domain.Entities;
 using TemplateApp.Domain.Repositories;
 using TemplateApp.EntityFrameworkCore;
 using TemplateApp.HttpApi.Controllers;
+using TemplateApp.HttpApi.Host.Configuration;
 using TemplateApp.HttpApi.Host.Services;
 using TemplateApp.HttpApi.Realtime;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,16 +12,32 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using StackExchange.Redis;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
+// --- Configuration ---------------------------------------------------------
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(o => Encoding.UTF8.GetByteCount(o.SigningKey) >= 32,
+               "Jwt:SigningKey must contain at least 32 UTF-8 bytes.")
+    .ValidateOnStart();
+
+builder.Services.AddOptions<CorsOptions>()
+    .Bind(builder.Configuration.GetSection(CorsOptions.SectionName));
+
+builder.Services.AddOptions<RedisOptions>()
+    .Bind(builder.Configuration.GetSection(RedisOptions.SectionName));
+
+// --- Data access -----------------------------------------------------------
 var databaseConnection = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Database in appsettings.json.");
 var redisConnection = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379,abortConnect=false";
+
 builder.Services.AddDbContext<AppDb>(options =>
 {
     DatabaseProviderConfiguration.Configure(options, databaseConnection, builder.Environment.ContentRootPath);
@@ -29,20 +46,26 @@ builder.Services.AddDbContext<AppDb>(options =>
     options.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
 });
 builder.Services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
+
+// --- Application services --------------------------------------------------
 builder.Services.AddScoped<ITemplateAppApplicationService, TemplateAppApplicationService>();
 builder.Services.AddScoped<IRentalManagementService, RentalManagementService>();
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddScoped<IRealtimeEventPublisher, SignalRRealtimeEventPublisher>();
+
+// --- HTTP pipeline ---------------------------------------------------------
 builder.Services.AddControllers().AddApplicationPart(typeof(AuthController).Assembly);
 builder.Services.AddStackExchangeRedisCache(options =>
 {
     options.Configuration = redisConnection;
     options.InstanceName = "templateapp:";
 });
+
+// --- SignalR + Redis backplane --------------------------------------------
 var signalR = builder.Services.AddSignalR();
-var useRedisBackplane = builder.Configuration.GetValue("SignalR:UseRedisBackplane", true);
+var redisOptions = builder.Configuration.GetSection(RedisOptions.SectionName).Get<RedisOptions>() ?? new RedisOptions();
 var redisBackplaneConnected = false;
-if (useRedisBackplane)
+if (redisOptions.UseRedisBackplane)
 {
     try
     {
@@ -56,18 +79,23 @@ if (useRedisBackplane)
     }
     catch (Exception error) when (builder.Environment.IsDevelopment())
     {
-        Console.Error.WriteLine($"Redis is unavailable; SignalR is using this server's local in-memory transport. Cross-server realtime requires Redis. {error.Message}");
+        Console.Error.WriteLine(
+            $"Redis is unavailable; SignalR is using this server's local in-memory transport. " +
+            $"Cross-server realtime requires Redis. {error.Message}");
     }
 
     if (!redisBackplaneConnected && !builder.Environment.IsDevelopment())
-        throw new InvalidOperationException("The SignalR Redis backplane is enabled but Redis is unavailable. Start Redis or set SignalR:UseRedisBackplane=false for a single-server deployment.");
+        throw new InvalidOperationException(
+            "The SignalR Redis backplane is enabled but Redis is unavailable. " +
+            "Start Redis or set SignalR:UseRedisBackplane=false for a single-server deployment.");
 }
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("Configure Jwt:Issuer.");
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? throw new InvalidOperationException("Configure Jwt:Audience.");
-var jwtSigningKey = builder.Configuration["Jwt:SigningKey"] ?? throw new InvalidOperationException("Configure Jwt:SigningKey.");
-if (Encoding.UTF8.GetByteCount(jwtSigningKey) < 32)
-    throw new InvalidOperationException("Jwt:SigningKey must contain at least 32 UTF-8 bytes.");
-if (!builder.Environment.IsDevelopment() && jwtSigningKey == "development-only-change-this-key-before-deploying-123456")
+
+// --- Authentication --------------------------------------------------------
+var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? throw new InvalidOperationException("Configure Jwt:Issuer, Audience, SigningKey.");
+
+const string devSigningKey = "development-only-change-this-key-before-deploying-123456";
+if (!builder.Environment.IsDevelopment() && jwt.SigningKey == devSigningKey)
     throw new InvalidOperationException("Set Jwt:SigningKey to a private deployment secret before running outside Development.");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
@@ -75,11 +103,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
-        ValidIssuer = jwtIssuer,
+        ValidIssuer = jwt.Issuer,
         ValidateAudience = true,
-        ValidAudience = jwtAudience,
+        ValidAudience = jwt.Audience,
         ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSigningKey)),
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
         ValidateLifetime = true,
         ClockSkew = TimeSpan.FromSeconds(30),
         NameClaimType = System.Security.Claims.ClaimTypes.Name,
@@ -90,15 +118,27 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         OnMessageReceived = context =>
         {
             var accessToken = context.Request.Query["access_token"];
-            if (!string.IsNullOrEmpty(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs/app"))
+            if (!string.IsNullOrEmpty(accessToken) &&
+                context.HttpContext.Request.Path.StartsWithSegments("/hubs/app"))
+            {
                 context.Token = accessToken;
+            }
             return Task.CompletedTask;
         }
     };
 });
 builder.Services.AddAuthorization();
-builder.Services.AddCors(options => options.AddPolicy("frontend", policy => policy.WithOrigins("http://localhost:3000", "http://127.0.0.1:3000").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
+// --- CORS (read from config) ----------------------------------------------
+var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>()
+    ?? new CorsOptions { AllowedOrigins = ["http://localhost:3000", "http://127.0.0.1:3000"] };
+builder.Services.AddCors(options => options.AddPolicy("frontend", policy =>
+    policy.WithOrigins(corsOptions.AllowedOrigins)
+          .AllowAnyHeader()
+          .AllowAnyMethod()
+          .AllowCredentials()));
+
+// --- App -------------------------------------------------------------------
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {

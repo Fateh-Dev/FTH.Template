@@ -9,4 +9,10 @@
     <Project Path="src/TemplateApp.HttpApi.Host/TemplateApp.HttpApi.Host.csproj" />
     <Project Path="src/TemplateApp.HttpApi/TemplateApp.HttpApi.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TemplateApp.Domain.Tests/TemplateApp.Domain.Tests.csproj" />
+    <Project Path="tests/TemplateApp.Application.Tests/TemplateApp.Application.Tests.csproj" />
+    <Project Path="tests/TemplateApp.EntityFrameworkCore.Tests/TemplateApp.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="tests/TemplateApp.HttpApi.Tests/TemplateApp.HttpApi.Tests.csproj" />
+  </Folder>
 </Solution>
