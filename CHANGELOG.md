@@ -15,34 +15,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker dev stack: `docker/Dockerfile.api`, `Dockerfile.web`, `nginx.conf`
 - Expanded `compose.yaml` (postgres + redis + api + web)
 - `tests/` solution folder with 4 test project skeletons
-- Angular `core/` structure: `api/api-client.ts`, `auth/` (service, interceptors, guard), `errors/`
+- Angular `core/` TypeScript scaffolding: `api/api-client.ts`, `auth/`
+  (service, interceptors, guard), `errors/` — not yet wired into
+  `app.config.ts`; ready for the legacy renderer migration (see ROADMAP.md)
 - Angular `environments/` folder (contract + dev + prod + provider)
-- Angular `shared/directives/escape-html.directive.ts` (typed port)
-- Angular `shared/components/confirm-dialog/confirm-dialog.component.ts` (typed port)
-- Real `app.routes.ts` with lazy feature routes guarded by `authGuard`
+- Angular `shared/directives/escape-html.directive.ts` (typed port,
+  not yet wired in)
+- Angular `shared/components/confirm-dialog/confirm-dialog.component.ts`
+  (typed port, not yet wired in)
 - `docs/architecture.md` with Mermaid layer diagram
 - `docs/getting-started.md`
 - `ROADMAP.md` (replaces `TODO.md`)
 - `CHANGELOG.md`
-- `.github/workflows/backend.yml` and `frontend.yml`
-- `.github/pull_request_template.md`
 
 ### Changed
 - `HttpApi.Host.csproj` slimmed: dropped duplicate `Sqlite` reference
   (owned by `EntityFrameworkCore`)
 - `Program.cs` rewritten to bind typed options and read CORS origins from config
-- `app.config.ts` now provides `HttpClient`, `AnimationsAsync`, token + unauth
-  interceptors, and `GlobalErrorHandler`
 - `README.md` restructured around the new project layout
 
 ### Removed
 - 0-byte `docker` and `npm` files at repo root
-- `angular/src/app/core/api-client.js` (replaced by typed `api-client.ts`)
-- `angular/src/app/shared/dialogs.js` (replaced by `ConfirmDialogComponent`)
-- `angular/src/app/shared/escape-html.js` (replaced by `EscapeHtmlDirective`)
 - `TODO.md` (replaced by `ROADMAP.md`)
 - Dev JWT signing key moved out of `appsettings.json` into
   `appsettings.Development.json`
+
+### Preserved (not yet removed)
+- `angular/src/app/core/api-client.js`, `shared/dialogs.js`,
+  `shared/escape-html.js` — still imported by `features/archive/archive.js`
+  and `features/legacy/app.js`. Will be removed once the legacy renderer
+  is fully migrated to TypeScript (ROADMAP.md exit criteria).
 
 ## [0.1.0] - 2026-12-05
 
