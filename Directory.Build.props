@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- NU1903 (known-vulnerable package) stays a warning so the build does
+         not hard-fail when a transitive vuln is found but no patched version
+         is available yet. All other warnings still fail the build. -->
+    <WarningsNotAsErrors>NU1903</WarningsNotAsErrors>
     <LangVersion>latest</LangVersion>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
